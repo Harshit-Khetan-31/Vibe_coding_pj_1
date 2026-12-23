@@ -24,7 +24,7 @@ export type SectionId = (typeof SECTION_IDS)[number]
 /**
  * Which side of the viewport a section's text column sits on. The aircraft holds
  * the opposite side — so this one list drives both the CSS and the flight, and
- * they cannot drift apart. The sides alternate, and the route relies on it.
+ * they cannot drift apart.
  */
 export type TextSide = 'left' | 'right'
 

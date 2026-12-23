@@ -9,6 +9,15 @@
   justify-content: center;
 }
 
+/* the aircraft changes sides through the space around these two, and they are
+   long enough to leave it less than it needs */
+@media (min-width: 769px) {
+  .section--work,
+  .section--achievements {
+    padding-block: max(9rem, 10.5vw);
+  }
+}
+
 /* Since Phase 2A the aircraft holds the half of the viewport the text does not
    occupy, so the text column is deliberately only about half the width. Which
    half is set by `TEXT_SIDE` in src/flight/profile.ts, and the same list seeds

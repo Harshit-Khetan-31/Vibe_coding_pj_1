@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { sectionIds } from './content/sections'
 import { useActiveSection } from './hooks/useActiveSection'
 import { useLenis } from './hooks/useLenis'
@@ -12,6 +12,12 @@ import { Achievements } from './sections/Achievements'
 import { About, Learnings } from './sections/Simple'
 import { Contact } from './sections/Contact'
 import { loaderShouldPlay } from './flight/store'
+
+/** `?debug=path`, development only: where the aircraft is against the text. */
+const PathDebug =
+  import.meta.env.DEV && new URLSearchParams(window.location.search).get('debug') === 'path'
+    ? lazy(() => import('./components/PathDebug'))
+    : null
 
 export default function App() {
   useLenis()
@@ -28,6 +34,11 @@ export default function App() {
     <>
       {loading && <Loader onDone={() => setLoading(false)} />}
       <World />
+      {PathDebug && (
+        <Suspense fallback={null}>
+          <PathDebug />
+        </Suspense>
+      )}
       <Header active={active} />
       <Route active={active} />
       <main className="content">

@@ -20,10 +20,12 @@ import {
 } from 'three'
 import { getTrack, isReducedMotion, setAttitude, setPropellerCoverage, state } from '../flight/store'
 import { today } from './daycycle'
+import { reportBox } from './planeBox'
 import { Livery } from './Livery'
 import { Propeller } from './Propeller'
 import { clamp, noise, snapSpring, spring, stepSpring, type Gate, gate, stepGate } from './spring'
 import {
+  ACCEL_TAU,
   AILERON_GAIN,
   AIRFRAME_SHADOWS,
   ELEVATOR_GAIN,
@@ -31,6 +33,8 @@ import {
   GEAR_UP_TO,
   KEY_DISTANCE,
   LANDING_LIGHT_COLOR,
+  LOOK_AHEAD,
+  LOOK_AHEAD_MAX,
   NOSE_GEAR_STOW,
   OMEGA_GEAR,
   OMEGA_SURFACE,
@@ -43,6 +47,7 @@ import {
   BOB_AMPLITUDE,
   BOB_RATE,
   CAMERA_Z,
+  CRUISE_SPEED,
   FINALE_HIDE_Z,
   FINALE_PASS_END,
   FINALE_PASS_START,
@@ -65,20 +70,22 @@ import {
   NAV_STROBE_PERIOD,
   NAV_STROBE_WIDTH,
   OMEGA_HEADING,
+  OMEGA_HEADING_LEAD,
   OMEGA_PITCH,
   OMEGA_ROLL,
   OMEGA_Z,
   OMEGA_ZONE_X,
   OMEGA_ZONE_Y,
   PITCH_MAX,
-  PITCH_PER_CLIMB,
   PITCH_PER_VELOCITY,
   PITCH_PER_VERTICAL,
   PLANE_DEPTH,
+  REST_YAW,
   REVERSAL_DWELL,
   ROLL_MAX,
-  ROLL_PER_CURVE,
+  ROLL_PER_ACCEL,
   ROLL_PER_POINTER,
+  ROLL_PER_SPEED,
   ROLL_PER_TURN,
   SCROLL_REVERSAL_SPEED,
   SPAN_FRACTION_DESKTOP,
@@ -89,9 +96,6 @@ import {
   WANDER_IDLE,
   WANDER_PITCH,
   WANDER_ROLL,
-  ZONE_X_DESKTOP,
-  ZONE_X_MOBILE,
-  ZONE_Y_MOBILE_LIFT,
 } from './config'
 
 /**
@@ -103,18 +107,10 @@ import {
  * reversed scroll can only ever make the aeroplane glide harder — it cannot
  * snap, and it cannot ring.
  *
- * Phase 2B adds three things to that. The aircraft is now seen from the side
- * rather than from behind, so its heading is a real quantity instead of a
- * fixed pose. It weaves across the screen between sections rather than sliding
- * between two parked zones. And it turns around — properly, banked, through the
- * front — whenever the direction it is travelling in reverses.
- *
- * The heading is the interesting part. It lives on one arc centred on "nose at
- * the camera" (`HEADING_AT_CAMERA`), with flying-right and flying-left the same
- * distance either side of it. A spring between those two targets therefore
- * sweeps *through* the camera-facing pose: that single fact is the U-turn, the
- * three-quarter view and the guarantee that the aircraft is never seen
- * tail-first, and none of the three needed a special case.
+ * How it leans and where it points are read off its own sideways speed, not off
+ * the path: it banks because it is accelerating, and it is level because it is
+ * not. Its heading lives on one arc centred on "nose at the camera", so a spring
+ * between any two headings sweeps through the front rather than the tail.
  */
 
 useGLTF.preload(MODEL_URL)
@@ -482,6 +478,8 @@ export function Plane() {
     pitch: spring(0),
     // an arrival starts nose-away; everything else starts facing the viewer
     heading: spring(state.entry < 1 ? HEADING_AWAY : HEADING_AT_CAMERA),
+    lead: spring(state.entry < 1 ? HEADING_AWAY : HEADING_AT_CAMERA),
+    size: spring(1),
     aileron: spring(0),
     elevator: spring(0),
     rudder: spring(0),
@@ -495,6 +493,8 @@ export function Plane() {
    */
   const scroll = useRef<Gate>(gate(1))
   const settled = useRef(false)
+  /** sideways speed last frame and the acceleration read off it, half-viewports */
+  const slide = useRef({ speed: 0, push: 0 })
   const scale = useRef(1)
   const euler = useRef(new Euler(0, 0, 0, 'YXZ'))
 
@@ -505,6 +505,7 @@ export function Plane() {
   // zone and the scale both have to move in the same frame or the aircraft
   // visibly jumps mid-drag
   const size = useThree((s) => s.size)
+  const camera = useThree((s) => s.camera)
 
   useFrame(({ clock }, delta) => {
     const group = rig.current
@@ -525,7 +526,10 @@ export function Plane() {
     /* scale: wingspan as a fixed fraction of viewport width ---------------- */
     const mobile = size.width <= MOBILE_MAX_WIDTH
     const fraction = mobile ? SPAN_FRACTION_MOBILE : SPAN_FRACTION_DESKTOP
-    scale.current = (fraction * halfW * 2) / model.span
+    const reach = (LOOK_AHEAD_MAX * track.layout.viewport) / track.layout.limit
+    const pose = route.at(clamp(state.progress + clamp(state.velocity * LOOK_AHEAD, -reach, reach), 0, 1))
+    const fit = stepSpring(s.size, pose.size, OMEGA_ZONE_X, dt)
+    scale.current = (fit * fraction * halfW * 2) / model.span
     scaler.current?.scale.setScalar(scale.current)
 
     /* the finale ------------------------------------------------------------ */
@@ -536,16 +540,12 @@ export function Plane() {
     const turning = smoothstep01(f / FINALE_TURN_END)
     const approach = Math.pow(ramp(f, FINALE_PASS_START, FINALE_PASS_END), 1.35)
 
-    /* the serpentine -------------------------------------------------------- */
-    // The path never stops: position is a closed-form function of smoothed
-    // progress, so the aircraft is flying the whole way down and the only thing
-    // that changes when you stop scrolling is that the curve stops advancing.
+    /* the path -------------------------------------------------------------- */
     const still = isReducedMotion()
-    const spread = still ? 0 : mobile ? ZONE_X_MOBILE : ZONE_X_DESKTOP
     const p = state.progress
     const turb = state.turbulence
     // idle is a hover and nothing else — a second unrelated drift running under
-    // the serpentine reads as slop rather than as air
+    // the path reads as slop rather than as air
     const wander = still ? 0 : WANDER_IDLE * state.idle + turb
     const calm = still ? 0 : 0.3 + 0.7 * state.idle
 
@@ -553,11 +553,8 @@ export function Plane() {
     const wanderX = noise(t, 1.7) * WANDER_AMPLITUDE * wander * (halfW / 14)
     const wanderY = noise(t, 5.9) * WANDER_AMPLITUDE * 0.7 * wander * (halfH / 10)
 
-    const routeX = route.x(p) * spread
-    // on a phone the text is full width, so the aircraft separates itself by
-    // climbing above it rather than by moving aside
-    const climbY = still ? 0 : route.y(p)
-    const routeY = mobile ? climbY * 0.5 + ZONE_Y_MOBILE_LIFT : climbY
+    const routeX = still ? 0 : pose.x
+    const routeY = still ? 0 : pose.y
 
     // the finale pulls it onto the centreline before it turns at the camera
     // an open project gets more of the screen: the aircraft drops back, and out
@@ -593,19 +590,17 @@ export function Plane() {
     // the airframe into confetti on the way through
     group.visible = z < FINALE_HIDE_Z
 
+    /* sideways speed and push, half-viewports a second ---------------------- */
+    const speed = s.x.velocity / Math.max(halfW, 1e-3)
+    const push = (speed - slide.current.speed) / dt
+    slide.current.speed = speed
+    slide.current.push += (push - slide.current.push) * (1 - Math.exp(-dt / ACCEL_TAU))
+
     /* facing: the direction the aircraft is actually travelling ------------- */
-    // Travel has two components. The depth one is simply which way you are
-    // scrolling — down means the page is coming at you, so the aeroplane is
-    // flying toward the viewer and you see its front and its propeller; up
-    // means it is flying away and you see its tail. The lateral one is the
-    // path's own tangent, exact rather than differenced, so the nose leads
-    // along the curve at any scroll speed and swings through head-on at the
-    // ends of each swing instead of ever sitting flat side-on.
-    //
-    // The gate is the anti-jitter rule: the scroll has to clear a speed *and*
-    // hold its sign for REVERSAL_DWELL before the aircraft commits, so a
-    // trackpad bounce cannot start a U-turn. The turn between the two facings
-    // is then just the heading spring covering 180 degrees.
+    // Scrolling down it flies toward the viewer, scrolling up away from them,
+    // and the nose turns with whatever sideways speed it has. The gate is the
+    // anti-jitter rule: the scroll has to clear a speed *and* hold its sign for
+    // REVERSAL_DWELL before the aircraft commits to turning round.
     const direction = stepGate(
       scroll.current,
       state.velocity,
@@ -613,18 +608,25 @@ export function Plane() {
       REVERSAL_DWELL,
       dt,
     )
-    const lean = still ? 0 : route.lean(p)
-    const tx = direction * lean * Math.sin(VIEW_SWEEP)
-    const tz = direction * Math.cos(VIEW_SWEEP)
+    // at speed the path decides; with none, the nose rests toward the text
+    const underway = clamp(Math.abs(speed) / (CRUISE_SPEED * 0.35), 0, 1)
+    const nose = still
+      ? 0
+      : clamp(
+          Math.atan(speed / CRUISE_SPEED) + pose.rest * REST_YAW * (1 - underway),
+          -VIEW_SWEEP,
+          VIEW_SWEEP,
+        )
 
-    const psi = s.heading.value
+    // the lead moves first, so once a turn has begun it is the one that says which way round
+    const psi = s.lead.value
     // nose = (-sin psi, 0, -cos psi), so this is simply "point the nose down
     // the travel vector" — the three-quarter, the reversal and the
     // no-flat-profile rule all fall out of it rather than being cased apart
-    const travelling = nearestAngle(psi, Math.atan2(-tx, -tz))
+    const travelling = nearestAngle(psi, Math.atan2(-Math.sin(nose), -direction * Math.cos(nose)))
     // at the very top the aircraft always settles facing the viewer, whichever
     // way the last scroll went
-    const front = nearestAngle(psi, HEADING_AT_CAMERA)
+    const front = nearestAngle(psi, HEADING_AT_CAMERA + nose)
     const atTop = 1 - smoothstep01(p / TOP_SETTLE)
     let headingTarget = travelling + (front - travelling) * atTop
 
@@ -637,21 +639,17 @@ export function Plane() {
       const outbound = nearestAngle(psi, HEADING_AWAY)
       headingTarget += (outbound - headingTarget) * (1 - entry)
     }
-    const heading = stepSpring(s.heading, headingTarget, OMEGA_HEADING, dt)
+    // `lead` winds with the heading, so the two can never disagree by a turn
+    const lead = stepSpring(s.lead, headingTarget, OMEGA_HEADING_LEAD, dt)
+    const heading = stepSpring(s.heading, lead, OMEGA_HEADING, dt)
 
     /* bank ------------------------------------------------------------------ */
-    // Two sources: the steady bank held through the curve, which is the path's
-    // lateral curvature and therefore peaks at the ends of each swing and
-    // vanishes at the crossings; and the transient from the heading rate, which
-    // is what rolls the aircraft over during a reversal. The curvature term
-    // flips with travel direction, because the same geometric turn is a left
-    // turn seen from the front and a right turn seen from behind.
-    let rollTarget = clamp(
-      route.curve(p) * direction * ROLL_PER_CURVE * (still ? 0 : 1) +
-        s.heading.velocity * ROLL_PER_TURN,
-      -ROLL_MAX,
-      ROLL_MAX,
-    )
+    // Into the push, and seen from in front a right bank is the mirror image of
+    // one seen from behind, which is what the cosine carries through a U-turn.
+    const banked = still ? 0 : slide.current.push * ROLL_PER_ACCEL + speed * ROLL_PER_SPEED
+    let rollTarget =
+      -Math.cos(heading) * ROLL_MAX * Math.tanh(banked / ROLL_MAX) + s.heading.velocity * ROLL_PER_TURN
+    rollTarget = clamp(rollTarget, -ROLL_MAX, ROLL_MAX) * (1 - turning)
     const manoeuvring = clamp(Math.abs(s.heading.velocity) * 0.5, 0, 1)
     rollTarget += -state.pointerX * ROLL_PER_POINTER * (1 - manoeuvring) * (1 - turning)
     rollTarget += noise(t, 3.1) * WANDER_ROLL * wander * (1 - turning)
@@ -662,13 +660,6 @@ export function Plane() {
     let pitchTarget = clamp(state.velocity * PITCH_PER_VELOCITY, -PITCH_MAX, PITCH_MAX)
     pitchTarget += clamp(
       (s.y.velocity / Math.max(halfH / 10, 1e-3)) * PITCH_PER_VERTICAL,
-      -PITCH_MAX,
-      PITCH_MAX,
-    )
-    // the route's own climb rate, so the vertical weave is flown rather than
-    // slid — and it reverses with travel, like the bank
-    pitchTarget += clamp(
-      route.climb(p) * direction * PITCH_PER_CLIMB * (still ? 0 : 1),
       -PITCH_MAX,
       PITCH_MAX,
     )
@@ -737,7 +728,9 @@ export function Plane() {
     // the instruments read the aircraft, not a second simulation of it
     // driftX is what the aircraft is *seen* to do, so the clouds get the real
     // lateral velocity rather than the route's
-    setAttitude(MathUtils.radToDeg(heading), roll, s.x.velocity / Math.max(halfW, 1e-3))
+    setAttitude(MathUtils.radToDeg(heading), roll, speed)
+
+    if (import.meta.env.DEV) reportBox(group, camera, size)
   })
 
   const shadows = AIRFRAME_SHADOWS && size.width > MOBILE_MAX_WIDTH

@@ -70,6 +70,15 @@
   background: linear-gradient(to right, rgb(9 11 32 / 0.8), rgb(9 11 32 / 0.62) 60%, rgb(9 11 32 / 0.25));
 }
 
+.fullmenu__logo {
+  position: fixed;
+  top: var(--space-4);
+  left: clamp(1.5rem, 8vw, 8rem);
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+}
+
 .fullmenu__close {
   position: fixed;
   top: var(--space-4);

@@ -33,20 +33,19 @@ export const PLANE_DEPTH = 22
 /* ---- the view ------------------------------------------------------------ */
 
 /**
- * The facing model. The camera never moves — the framing, the sun
- * and the runway are all tuned to a camera at the origin looking
- * down -Z, and moving it would re-grade the whole picture. So the *aircraft*
- * turns, and its heading is built from the direction it is actually travelling.
+ * The facing model. The camera never moves, so the *aircraft* turns, and it
+ * points the way it is really travelling.
  *
- * Travel has two components: a depth one, which is simply which way you are
- * scrolling (down = flying toward you, up = flying away), and a lateral one,
- * which is the path's own tangent. `VIEW_SWEEP_DEG` is how far off the view
- * axis the aircraft gets at full lateral lean — so it reads as a three-quarter
- * at the crossings and as head-on (or tail-on) at the ends of each swing, and
- * it is never a flat side profile.
+ * Travel has two components: a depth one, which is which way you are scrolling
+ * (down = flying toward you, up = flying away), and the sideways speed it has at
+ * this moment. `CRUISE_SPEED` is the depth one, in half-viewports a second, so a
+ * faster crossing turns the nose further. `VIEW_SWEEP` is the limit: it is never
+ * a flat side profile. With no sideways speed it rests `REST_YAW` toward the
+ * text, which is the three-quarter view.
  */
-export const VIEW_SWEEP_DEG = 44
-export const VIEW_SWEEP = (VIEW_SWEEP_DEG * Math.PI) / 180
+export const CRUISE_SPEED = 1.5
+export const VIEW_SWEEP = (44 * Math.PI) / 180
+export const REST_YAW = (20 * Math.PI) / 180
 
 /** Nose at the camera, and nose away from it. */
 export const HEADING_AT_CAMERA = Math.PI
@@ -94,29 +93,41 @@ export const FINALE_PROP_GROW = 1.35
 
 /** Spring frequencies, rad/s. Lower = heavier. */
 /**
- * Position. These used to be slow, because they were gliding between two parked
- * zones and the glide *was* the motion. Now they are chasing a path that is
- * already smooth and already moving, so they act as a low-pass on it instead:
- * fast enough that the weave survives an ordinary scroll, slow enough that a
- * hard flick flattens it out, which is what an aeroplane would do anyway.
+ * Position. The path is already smooth, so these only take the edge off it:
+ * fast enough to stay between the text, slow enough to soften a hard flick.
  */
-export const OMEGA_ZONE_X = 6.0
-export const OMEGA_ZONE_Y = 5.0
+export const OMEGA_ZONE_X = 7.0
+export const OMEGA_ZONE_Y = 7.0
+/**
+ * A spring following a moving point trails it by a fixed time. The aircraft looks
+ * this far ahead along the path to cancel that, or it would still be crossing
+ * when the gap it was aiming for has gone. Seconds, and the most it may look, in
+ * screens of scroll.
+ */
+export const LOOK_AHEAD = 0.36
+export const LOOK_AHEAD_MAX = 0.6
 export const OMEGA_ROLL = 3.4 // roll leads the turn it is banking into
 export const OMEGA_PITCH = 2.6
-/** Heading: a 180 degree reversal settles in a little under a second. */
-export const OMEGA_HEADING = 5.0
+/**
+ * Heading: a 180 degree reversal settles in a little over a second. The target
+ * is eased by a spring of its own first, so the turn also *begins* gently.
+ */
+export const OMEGA_HEADING = 6.0
+export const OMEGA_HEADING_LEAD = 6.5
 /** Depth, used only by the finale's fly-through. */
 export const OMEGA_Z = 5.5
 
 /**
- * Bank has two sources, and both are real aerodynamics rather than decoration.
- * `ROLL_PER_CURVE` is the steady bank held through the curve, proportional to
- * the path's lateral curvature — hardest at the ends of each swing, zero at the
- * crossings. `ROLL_PER_TURN` is the transient on top of it, per rad/s of
- * heading rate, which is what banks the aircraft over during a reversal.
+ * Bank, from what the aircraft is really doing. `ROLL_PER_ACCEL` leans it into
+ * a sideways push, so it rolls into a crossing, levels in the middle of it and
+ * rolls the other way to stop. `ROLL_PER_SPEED` holds a little lean for as long
+ * as it is sliding. `ROLL_PER_TURN` is the lean of a U-turn, per rad/s of heading.
+ * At rest all three are zero and the wings are level.
  */
-export const ROLL_PER_CURVE = 0.42
+export const ROLL_PER_ACCEL = 0.075
+export const ROLL_PER_SPEED = 0.17
+/** Smoothing on the measured acceleration, seconds. */
+export const ACCEL_TAU = 0.09
 export const ROLL_PER_TURN = 0.16
 export const ROLL_MAX = 0.9
 /** Pointer influence on roll — desktop only, and never while manoeuvring. */
@@ -127,9 +138,6 @@ export const PITCH_PER_VELOCITY = 0.16
 export const PITCH_MAX = 0.3
 /** Nose follows the vertical component of the manoeuvre too. */
 export const PITCH_PER_VERTICAL = 0.05
-/** And the route's own climb rate, which is where the gentle porpoise shows. */
-export const PITCH_PER_CLIMB = 0.3
-
 /** Idle hover: amplitude in world units, and its frequency. */
 export const BOB_AMPLITUDE = 0.5
 export const BOB_RATE = 0.62
@@ -220,18 +228,6 @@ export const NAV_STROBE_INTENSITY = 1.35
 export const NAV_STROBE_PERIOD = 1.4
 export const NAV_STROBE_GAP = 0.13
 export const NAV_STROBE_WIDTH = 0.05
-
-/* ---- screen zones -------------------------------------------------------- */
-
-/**
- * How far off centre the aircraft parks, as a fraction of the half-viewport.
- * On a phone the text is full width, so the aircraft can only offset a little
- * and mostly separates itself vertically instead.
- */
-export const ZONE_X_DESKTOP = 0.56
-export const ZONE_X_MOBILE = 0.3
-/** On a phone the aircraft separates itself by climbing, not by moving aside. */
-export const ZONE_Y_MOBILE_LIFT = 0.34
 
 /* ---- livery -------------------------------------------------------------- */
 

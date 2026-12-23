@@ -20,7 +20,7 @@ LEARNINGS     storm     rain, turbulence, soft lightning
 ABOUT         sunset    calm and sparse
 CONTACT       night     through the camera, then the lit runway: a deliberate ending
 ```
-Since Phase 2A the flight is real 3D and the route is invisible: no drawn path, no waypoint markers. The aircraft is a glTF model flying through one full day. Since Phase 2C it **never parks**: one continuous sinusoidal serpentine runs down the whole page, weaving left ↔ right and gently up ↕ down, so the aeroplane is always flying and the page has one long S through it. Facing follows travel: scrolling down it flies **toward** the viewer (three-quarter front, propeller turning), scrolling up it flies **away** (three-quarter rear, tail toward you), and the nose leads along the curve so it is never a flat side profile. A sustained reversal turns it through 180° in a little under a second. Bank comes from the path's own curvature, pitch from its climb rate. Idle is a gentle hover and nothing else. Scroll progress drives altitude, so every HUD number is a function of it and never arbitrary.
+Since Phase 2A the flight is real 3D and the route is invisible: no drawn path, no waypoint markers. The aircraft is a glTF model flying through one full day. Its path is **steered around the text**: in every section it holds the empty side of the screen with a slow drift, and it changes sides only through the gap between two blocks of text, riding that gap up the screen. Facing follows travel: scrolling down it flies **toward** the viewer (three-quarter front, propeller turning), scrolling up it flies **away** (tail toward you). A sustained reversal turns it through 180° in a little over a second. Bank and heading come from its real sideways acceleration and speed, so it leans into a crossing and is level at rest. Scroll progress drives altitude, so every HUD number is a function of it and never arbitrary.
 
 ## Sections (in order)
 `01 INTRO` · `02 PROJECTS` (id `work`) · `03 ACHIEVEMENTS` · `04 LEARNINGS` (id `experiments`) · `05 ABOUT` · `06 CONTACT`. One page; no detail routes.
@@ -46,10 +46,10 @@ Since Phase 2A the flight is real 3D and the route is invisible: no drawn path, 
 src/
   content/          # intro.ts, projects.ts, experiments.ts: ALL copy and data. No hardcoded content in components.
   styles/           # tokens.css, fonts.css, global.css
-  components/       # Header, Route, FullMenu, Headline, Flap, demos/, loader/
+  components/       # Mark (the logo), Header, Route, FullMenu, Headline, Flap, demos/, loader/
   sections/         # Intro, Work, Experiments, About, Contact
   flight/           # profile.ts (the flight as data), track.ts (progress -> phase/section), store.ts (one rAF loop)
-  flight/route.ts   # the serpentine + the finale window, in closed form over progress
+  flight/route.ts   # lanes beside the text, crossings through the gaps, the finale window
   gl/               # World.tsx (lazy canvas + fallback), Scene.tsx (sky/light/fog), Plane.tsx, Propeller.tsx, Sky.tsx, shaders.ts, daycycle.ts
   hooks/            # useLenis, useSectionState, useReducedMotion, useIsTouch
   pages/            # Home.tsx, Project.tsx
@@ -93,22 +93,18 @@ nothing snaps on a fast flick or a reversed scroll.
 `src/flight/store.ts` stays the single source of truth (progress, velocity, phase, section, reveals);
 the GL layer reads it and writes the aircraft's attitude and lateral drift back for the HUD and clouds.
 
-Phase 2C (current):
-- **One continuous path.** `src/flight/route.ts` is a sinusoid in closed form over progress — about
-  one full swing per section laterally, half that frequency vertically. No dwell, no parking, no
-  per-section zones. Because the tangent and the curvature are closed-form rather than differenced,
-  the heading and the bank are clean at any scroll speed, and scrolling up is the same curve read
-  backwards.
-- **Facing follows travel.** Travel is (depth = scroll direction, lateral = the path's tangent); the
-  heading is `atan2` of that vector. Down → three-quarter front with the propeller visible, up →
-  three-quarter rear, head-on at the ends of each swing, never flat side-on. Below `TOP_SETTLE` it
-  settles facing the viewer whatever the last scroll direction was.
+The flight (current):
+- **Steered around the text.** `layout.ts` measures each section's text block; `src/flight/route.ts` gives
+  every section a lane in the empty side beside it and crosses between lanes only while level with the gap
+  between two blocks, a little smaller. Pure functions of progress, so scrolling up is the same path backwards.
+- **Look-ahead.** The position springs trail a moving target by a fixed time; `LOOK_AHEAD` cancels it.
+- **Lean and heading are measured, not planned.** Bank = sideways acceleration plus a little of the speed;
+  heading = `atan2` of sideways speed against cruise, resting three-quarters toward the text.
 - **Reversal.** A hysteresis gate (speed threshold + dwell, `stepGate` in `src/gl/spring.ts`) decides
-  a reversal is real before the aircraft commits; the turn is then just the heading spring covering
-  180° in a little under a second.
-- **Bank and pitch.** Bank = path curvature (steady, peaks at the ends of each swing) + heading rate
-  (the transient that rolls it through a reversal), both flipping with travel direction. Pitch = the
-  route's climb rate plus the scroll-velocity nose-up.
+  a reversal is real before the aircraft commits; two springs in a row then carry it round.
+- **Phones.** The text is full width, so it flies above short sections and passes behind the long lists.
+- **Checking it.** `?debug=path` (development only) draws the text blocks, the aircraft's outline and the
+  smallest gap between them. It should stay positive on desktop at ordinary scroll speeds.
 - **Section reveal.** Line-mask + fade, triggered by the store when the aircraft passes the section.
   Sticky. Nav clicks reveal instantly (`revealSection`); reduced motion reveals with no transition.
 - **Finale.** The last ~15% of the scroll: the aircraft centres horizontally and vertically, turns

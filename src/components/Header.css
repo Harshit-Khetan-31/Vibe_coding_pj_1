@@ -52,17 +52,16 @@ body[data-loader='active'] :is(.top, .route) {
   letter-spacing: -0.01em;
 }
 
-.glyph {
-  width: 20px;
-  height: 20px;
+.mark__logo {
+  width: 30px;
+  height: 30px;
   flex: none;
-  fill: var(--glow);
-  transform: rotate(45deg);
+  margin-block: -3px;
   transition: transform var(--dur-base) var(--ease-ui);
 }
 
-.mark:hover .glyph {
-  transform: rotate(45deg) translateY(-4px);
+.mark:hover .mark__logo {
+  transform: rotate(-8deg) scale(1.08);
 }
 
 .touch {

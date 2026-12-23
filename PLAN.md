@@ -273,8 +273,10 @@ Audience: recruiters first. All projects live on the home page (no `/work/:slug`
 
 Reference sites and ideas are in `references/REFERENCES.md`. In this order:
 
-1. **HK mark.** Replace the arrow/plane glyph in the header with an HK monogram (Harshit Khetan) that
-   suits the flight theme: header, favicon, loader, full-screen menu. Show a few options first.
+1. **Logo, done.** The orbit H: `src/components/Mark.tsx` and `public/favicon.svg`. Other options are on
+   `lab/logos.html` (development only).
+   **Plane movement, done.** The path is steered around the text (`src/flight/route.ts`); this replaces
+   the serpentine of Phase 2C.
 2. **Loading page.** Dark runway with the real 3D plane, seen from behind; it takes off out of the top
    of the screen, night turns to dawn, and it comes in from the top onto the home page. Skippable,
    once per visit, plain fade for reduced motion or no WebGL.

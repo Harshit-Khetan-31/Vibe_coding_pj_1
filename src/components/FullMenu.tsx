@@ -3,6 +3,7 @@ import { SKY_GRADIENTS } from '../flight/skies'
 import { goToSection } from '../flight/travel'
 import { getLenis } from '../hooks/useLenis'
 import { sections } from '../content/sections'
+import { Mark } from './Mark'
 import './FullMenu.css'
 
 /**
@@ -38,6 +39,7 @@ export function FullMenu({ active }: { active: string }) {
             style={{ backgroundImage: SKY_GRADIENTS[s.id], opacity: s.id === shown ? 1 : 0 }}
           />
         ))}
+        <Mark className="fullmenu__logo" />
         <button type="button" className="menu-button fullmenu__close" onClick={close}>
           Close
         </button>

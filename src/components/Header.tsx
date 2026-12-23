@@ -7,6 +7,7 @@ import { state, subscribeFrame } from '../flight/store'
 import { goToContact, goToSection } from '../flight/travel'
 import { useGoingDown } from '../hooks/useGoingDown'
 import { FullMenu } from './FullMenu'
+import { Mark } from './Mark'
 import './Header.css'
 
 const name = profile.name.split(' ')[0]
@@ -82,7 +83,7 @@ export function Header({ active }: { active: SectionId }) {
       <span className="glass__light" aria-hidden="true" />
       <span className="glass__progress" ref={progress} aria-hidden="true" />
       <a className="mark" href="#intro" aria-label={`${name}, back to top`} onClick={(e) => goToSection(e, 'intro')}>
-        <Glyph />
+        <Mark className="mark__logo" />
         <span>{name}</span>
       </a>
       <span className="glass__here" aria-hidden="true">

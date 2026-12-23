@@ -4,11 +4,18 @@ import { SECTION_IDS, type SectionId } from './profile'
  * The bridge between the DOM and the flight.
  *
  * Since Phase 2A there is no drawn route, so this no longer measures lanes or
- * corridors — only where each section actually sits in the document, which is
- * what turns a scroll position into a phase, a section and an instrument value.
+ * corridors — only where each section and its text actually sit in the document,
+ * which is what turns a scroll position into a phase, and what the aircraft
+ * steers around.
  */
 
-export type SectionBox = { id: SectionId; top: number; height: number }
+/** A section, and the block of text inside it. All document px. */
+export type SectionBox = {
+  id: SectionId
+  top: number
+  height: number
+  text: { left: number; right: number; top: number; bottom: number }
+}
 
 export type Layout = {
   width: number
@@ -21,9 +28,14 @@ export type Layout = {
 }
 
 /** Equal division fallback for the first paint, before the sections exist. */
-function fallbackSections(docHeight: number): SectionBox[] {
+function fallbackSections(docHeight: number, width: number): SectionBox[] {
   const h = docHeight / SECTION_IDS.length
-  return SECTION_IDS.map((id, i) => ({ id, top: i * h, height: h }))
+  return SECTION_IDS.map((id, i) => ({
+    id,
+    top: i * h,
+    height: h,
+    text: { left: width * 0.1, right: width * 0.6, top: (i + 0.2) * h, bottom: (i + 0.8) * h },
+  }))
 }
 
 export function measureLayout(): Layout {
@@ -37,13 +49,26 @@ export function measureLayout(): Layout {
     const el = document.getElementById(id)
     if (!el) break
     const rect = el.getBoundingClientRect()
-    boxes.push({ id, top: rect.top + scrollY, height: rect.height })
+    const inner = el.querySelector('.section__inner') ?? el
+    const text = inner.getBoundingClientRect()
+    boxes.push({
+      id,
+      top: rect.top + scrollY,
+      height: rect.height,
+      text: {
+        left: text.left,
+        // a long headline can run past its column
+        right: Math.max(text.right, text.left + inner.scrollWidth),
+        top: text.top + scrollY,
+        bottom: text.bottom + scrollY,
+      },
+    })
   }
 
   const complete = boxes.length === SECTION_IDS.length
   const last = complete ? boxes[boxes.length - 1] : null
   const docHeight = Math.max(last ? last.top + last.height : root.scrollHeight, viewport)
-  const sections = complete ? boxes : fallbackSections(docHeight)
+  const sections = complete ? boxes : fallbackSections(docHeight, width)
 
   return {
     width,
@@ -55,7 +80,7 @@ export function measureLayout(): Layout {
       Math.round(width),
       Math.round(viewport),
       Math.round(docHeight),
-      sections.map((s) => `${Math.round(s.top)}:${Math.round(s.height)}`).join(','),
+      sections.map((s) => [s.top, s.height, s.text.left, s.text.right, s.text.top, s.text.bottom].map(Math.round).join(':')).join(','),
     ].join('|'),
   }
 }
