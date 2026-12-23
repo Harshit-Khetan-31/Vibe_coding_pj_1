@@ -7,6 +7,7 @@ import {
   LIVERY_REG_HEIGHT,
   LIVERY_REG_STATION,
   LIVERY_TITLE,
+  LIVERY_TITLE_INK,
   LIVERY_TITLE_HEIGHT,
   LIVERY_TITLE_STATION,
 } from './config'
@@ -141,7 +142,7 @@ export function Livery({ fuselage }: { fuselage: Mesh }) {
     if (!fontReady) return null
     try {
       return {
-        title: drawTextTexture(LIVERY_TITLE, LIVERY_INK, { weight: 700, tracking: 0.06 }),
+        title: drawTextTexture(LIVERY_TITLE, LIVERY_TITLE_INK, { weight: 700, tracking: 0.06 }),
         registration: drawTextTexture(LIVERY_REGISTRATION, LIVERY_INK, {
           weight: 600,
           tracking: 0.1,

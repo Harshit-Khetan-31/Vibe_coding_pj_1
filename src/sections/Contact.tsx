@@ -158,6 +158,7 @@ export function Contact({ number }: { index: number; number: string }) {
             <a href={plane.licenseUrl} target="_blank" rel="noreferrer noopener">
               {plane.license}
             </a>
+            {plane.modified && ' (modified)'}
           </span>
         )}
       </footer>

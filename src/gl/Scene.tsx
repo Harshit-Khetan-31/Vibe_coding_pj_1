@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Preload, useProgress } from '@react-three/drei'
-import { ACESFilmicToneMapping, Mesh, Vector3 } from 'three'
+import { ACESFilmicToneMapping, Mesh } from 'three'
 import { failLoader, setLoadPart } from '../flight/store'
 import { CloudField } from './CloudField'
 import { Effects } from './Effects'
@@ -13,7 +13,6 @@ import {
   FOG_FAR,
   FOG_NEAR,
   FOV,
-  SUN_DIRECTION,
 } from './config'
 
 /**
@@ -28,8 +27,6 @@ import {
  * Tone mapping is ACES Filmic on the renderer itself, not in the effect chain —
  * see Effects.tsx for why.
  */
-
-const SUN_VECTOR = new Vector3(...SUN_DIRECTION)
 
 /**
  * The loader's two remaining signals, reported from inside the chunk that
@@ -89,6 +86,7 @@ export default function Scene({ frameloop }: { frameloop: 'always' | 'never' }) 
       <LoadProgress />
       <Canvas
       frameloop={frameloop}
+      shadows
       dpr={[1, 1.75]}
       gl={{
         antialias: true,
@@ -103,14 +101,10 @@ export default function Scene({ frameloop }: { frameloop: 'always' | 'never' }) 
       <SkyDome />
       <SunDisc ref={setSun} />
 
-      {/* low, warm key plus the sky's own bounce — no fill light. The ground
+      {/* the sky's own bounce; the key light rides with the aircraft, in
+          Plane.tsx, so its shadow map stays wrapped round it. The ground
           half of the hemisphere is lavender-slate, which is what keeps the
           shadowed side of every cloud violet instead of brown. */}
-      <directionalLight
-        position={SUN_VECTOR.clone().multiplyScalar(60)}
-        intensity={2.4}
-        color="#ffd2a4"
-      />
       <hemisphereLight args={['#ffc894', '#95808f', 0.62]} />
 
       <Suspense fallback={null}>

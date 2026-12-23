@@ -247,3 +247,23 @@ Specific to this design:
 - Real content for qualities, projects, experiments and about — all ship as typed `// TODO`.
 - Project media (video/images) — panels are built to receive them later.
 - Departure Mono licence file needs fetching; flagged above.
+
+---
+
+## The upgrade (Dec 2026): phases C-H, supersedes the unbuilt phases above
+
+Audience: recruiters first. All projects live on the home page (no `/work/:slug`). One commit per phase.
+
+- **C, done: the aircraft.** `scripts/build-plane.mjs` splits the source model into named, hinged parts
+  (`propeller`, `gear_*`, `rudder`, `tailplane`, `aileron_*`) and repaints it. The propeller is the
+  model's own. Self-shadows are off (`AIRFRAME_SHADOWS`) until D moves the sun. Same time: reading
+  text moved off `--dim` onto `--fg-soft`, and the serpentine halved so the aircraft stays opposite the text.
+- **D: the sky.** `src/gl/daycycle.ts`: dawn (Intro), day (Work), storm (Experiments), golden hour
+  (About), dusk with runway lights (Contact). Raymarched clouds only if they hold frame rate on
+  integrated graphics; otherwise relit sprites. Adaptive quality belongs here too: the baseline
+  is already under 60fps on Intel UHD.
+- **E: projects.** `src/content/projects.ts`, rows that expand in place, filters, hash links.
+  Make `route.ts` swing per screen height, not per section.
+- **F: Intro, Learnings, About.** Replace `Placeholder.tsx`; one source for section names.
+- **G: interaction.** Take-the-controls mode, split-flap contact board.
+- **H: ship.** Phone, reduced motion, metadata, docs, Vercel.

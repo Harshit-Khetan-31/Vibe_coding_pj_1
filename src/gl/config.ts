@@ -320,32 +320,21 @@ export const WANDER_PITCH = 0.045
 export const PROP_IDLE_RPS = 7
 export const PROP_MAX_RPS = 34
 /**
- * The blades read as blades below the first figure and as a solid disc above
- * the second; between them they cross-fade, which is what a real propeller
- * does as it spools up.
+ * The fastest the blades are ever *drawn* turning. Two blades look identical
+ * every half turn, so on a 60Hz screen anything past 15 rev/s appears to run
+ * backwards, and it already looks ragged well before that. Six is a tenth of a
+ * turn a frame: clearly forwards, even at 30fps. The disc carries the rest.
  */
-export const PROP_BLUR_FROM = 9
-export const PROP_BLUR_TO = 22
-/** Geometry, as fractions of the disc radius. */
-export const PROP_BLADES = 3
-export const PROP_BLADE_WIDTH = 0.17
-/** Twist at the blade root, radians. */
-export const PROP_BLADE_TWIST = 0.38
+export const PROP_VISIBLE_RPS = 6
 /**
- * How much flatter the tip sits than the root. A real blade is twisted because
- * the tip travels far faster than the root and would otherwise fly at a wildly
- * different angle of attack; 25 degrees is the usual order for a light single.
+ * The blades read as blades below the first figure and as a blurred disc above
+ * the second; between them they cross-fade, which is what a real propeller does
+ * as it spools up. Idle sits just inside the range, so there is always a ghost
+ * of a disc behind the blades.
  */
-export const PROP_BLADE_TWIST_TIP_DEG = 25
-export const PROP_HUB_RADIUS = 0.13
-export const PROP_INK = '#171b2c'
-/** Satin, not lacquer: it should pick the sky up without becoming a mirror. */
-export const PROP_METALNESS = 0.3
-export const PROP_ROUGHNESS = 0.55
-export const PROP_ENV_INTENSITY = 0.9
-/** The painted tip warning band: the outer 8% of each blade. */
-export const PROP_TIP_FRACTION = 0.08
-export const PROP_TIP_COLOR = '#E8B923'
+export const PROP_BLUR_FROM = 4
+export const PROP_BLUR_TO = 20
+export const PROP_TIP_COLOR = '#ffa40a'
 
 /**
  * The blur disc. It is a disc of *air* with blades somewhere inside it, so it
@@ -355,6 +344,39 @@ export const PROP_TIP_COLOR = '#E8B923'
 export const PROP_DISC_OPACITY = 0.22
 export const PROP_DISC_COLOR = '#2a2b33'
 export const FINALE_DISC_OPACITY = 0.95
+
+/* ---- control surfaces and undercarriage ---------------------------------- */
+
+/** Radians of deflection per radian the attitude still has to travel. */
+export const AILERON_GAIN = 1.5
+export const ELEVATOR_GAIN = 1.8
+export const RUDDER_GAIN = 0.5
+export const SURFACE_MAX = 0.36
+/** The small constant corrections a pilot makes even in smooth air. */
+export const SURFACE_TRIM = 0.05
+export const OMEGA_SURFACE = 9
+/** Progress over which the wheels come up after takeoff. */
+export const GEAR_UP_FROM = 0.015
+export const GEAR_UP_TO = 0.07
+export const OMEGA_GEAR = 2.2
+/** How far the nose leg is drawn up into the cowling, model units. */
+export const NOSE_GEAR_STOW = 0.22
+export const LANDING_LIGHT_COLOR = '#fff4dc'
+
+/* ---- light on the aircraft ------------------------------------------------ */
+
+/** The sun is behind the aircraft for most of the page, so the sky has to do
+ *  most of the work of showing its shape. */
+export const AIRFRAME_ENV_INTENSITY = 1.5
+export const KEY_DISTANCE = 40
+/**
+ * Self-shadowing. Off while the sun sits behind the aircraft: on integrated
+ * graphics it costs several frames a second, and a backlit airframe has almost
+ * nowhere for a shadow to fall. Worth turning on once the sun moves.
+ */
+export const AIRFRAME_SHADOWS: boolean = false
+/** Half-width of the shadow camera: wingspan plus a little, world units. */
+export const SHADOW_EXTENT = 7
 
 /* ---- nav lights ---------------------------------------------------------- */
 
@@ -394,11 +416,13 @@ export const ZONE_Y_MOBILE_LIFT = 0.34
 /**
  * The paint. Both strings are projected onto the airframe mesh as decals, one
  * per side, so they wrap the fuselage and the fin instead of floating beside
- * them. Dark navy on the white body clears 4.5:1 comfortably.
+ * them. Navy on the white fin, white on the navy belly.
  */
 export const LIVERY_TITLE = 'HARSHIT'
 export const LIVERY_REGISTRATION = 'VT-HRS'
 export const LIVERY_INK = '#14213f'
+/** The name sits on the navy half of the fuselage, so it is painted white. */
+export const LIVERY_TITLE_INK = '#f6f3ea'
 
 /**
  * Where the strings sit, as fractions of the airframe's own bounding box —
@@ -406,9 +430,9 @@ export const LIVERY_INK = '#14213f'
  * `Livery.tsx` measures the fuselage and turns these into decal boxes.
  */
 export const LIVERY_TITLE_STATION = 0.45 // 0 = wing trailing edge, 1 = fin root
-export const LIVERY_TITLE_HEIGHT = 0.3 // fraction of the fuselage's own depth
-export const LIVERY_REG_STATION = 0.9 // fraction of the airframe length, from the nose
-export const LIVERY_REG_HEIGHT = 0.34
+export const LIVERY_TITLE_HEIGHT = 0.34 // fraction of the fuselage's own depth
+export const LIVERY_REG_STATION = 0.935 // fraction of the airframe length, from the nose
+export const LIVERY_REG_HEIGHT = 0.2
 
 /* ---- post-processing ----------------------------------------------------- */
 

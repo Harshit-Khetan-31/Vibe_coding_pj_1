@@ -10,6 +10,8 @@ export type Credit = {
   authorUrl: string
   sourceUrl: string
   license: string
+  /** CC BY asks for changes to be indicated */
+  modified?: boolean
   licenseUrl: string
 }
 
@@ -22,6 +24,7 @@ export const credits: Credit[] = [
     sourceUrl:
       'https://sketchfab.com/3d-models/socata-st-10-diplomate-2c0eba4e3e9545289c50fc739b49a815',
     license: 'CC BY 4.0',
+    modified: true,
     licenseUrl: 'http://creativecommons.org/licenses/by/4.0/',
   },
 ]

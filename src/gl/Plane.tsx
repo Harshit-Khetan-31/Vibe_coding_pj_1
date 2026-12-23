@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import { createPortal, useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import {
@@ -13,7 +13,8 @@ import {
   Quaternion,
   Vector3,
   type BufferAttribute,
-  type BufferGeometry,
+  type DirectionalLight,
+  type MeshStandardMaterial,
   type Object3D,
   type SpriteMaterial,
 } from 'three'
@@ -22,6 +23,22 @@ import { Livery } from './Livery'
 import { Propeller } from './Propeller'
 import { clamp, noise, snapSpring, spring, stepSpring, type Gate, gate, stepGate } from './spring'
 import {
+  AILERON_GAIN,
+  AIRFRAME_ENV_INTENSITY,
+  AIRFRAME_SHADOWS,
+  ELEVATOR_GAIN,
+  GEAR_UP_FROM,
+  GEAR_UP_TO,
+  KEY_DISTANCE,
+  LANDING_LIGHT_COLOR,
+  NOSE_GEAR_STOW,
+  OMEGA_GEAR,
+  OMEGA_SURFACE,
+  RUDDER_GAIN,
+  SHADOW_EXTENT,
+  SUN_DIRECTION,
+  SURFACE_MAX,
+  SURFACE_TRIM,
   BOB_AMPLITUDE,
   BOB_RATE,
   CAMERA_Z,
@@ -117,26 +134,6 @@ function noseQuaternion(): Quaternion {
   }
 }
 
-/**
- * Where the model's own propeller is, measured rather than guessed.
- *
- * Everything here is in normalized model units: nose down -Z, +X the right
- * wing, origin at the centre of the bounding box.
- */
-export type Spinner = {
-  /** centre of the shaft - the model is not perfectly on its own axis */
-  x: number
-  y: number
-  /** the mounting plane: where the spinner cone meets the cowling */
-  z: number
-  /** radius of the spinner at that plane */
-  radius: number
-  /** how far the model's fused blades reach - the real propeller radius */
-  tipRadius: number
-  /** false when the measurement failed and these are bounding-box guesses */
-  measured: boolean
-}
-
 type Normalized = {
   object: Object3D
   /** wingspan after orientation, model units */
@@ -149,21 +146,72 @@ type Normalized = {
   wingY: number
   /** station of the wingtips along the fuselage */
   wingZ: number
-  /** the model's propeller, measured in `normalize()` */
-  spinner: Spinner
+  moving: MovingParts
+  /** propeller radius, in normalized units */
+  propRadius: number
   /**
-   * The airframe skin, which is where the paint goes. The model ships 41
-   * unnamed `Object_N` meshes — forty of them are the cockpit — so it is picked
-   * by weight rather than by name: the exterior shell is an order of magnitude
-   * denser than any instrument on the panel.
+   * The painted shell, which is where the livery goes. Named by
+   * `scripts/build-plane.mjs`, like every other part.
    */
   fuselage: Mesh | null
 }
 
-/** How far behind the nose the propeller slab reaches, as a fraction of span. */
-const SPINNER_SLAB = 0.02
-/** Anything this much wider than the spinner, inside the slab, is a blade. */
-const BLADE_MARGIN = 1.15
+/**
+ * The parts that move. Each is an empty node sitting on its real hinge, with the
+ * mesh hung off it (see scripts/build-plane.mjs) — so moving one is setting an
+ * angle, never working out where it goes.
+ *
+ * Their axes are the source model's: x nose to tail, y along the span, z up.
+ */
+type Surface = { node: Object3D; axis: Vector3 }
+type MovingParts = {
+  propeller: Object3D | null
+  ailerons: Array<Surface & { side: number }>
+  tailplane: Object3D | null
+  rudder: Object3D | null
+  gear: Array<{ node: Object3D; side: number; home: number }>
+}
+
+function findParts(object: Object3D): MovingParts {
+  const get = (name: string) => object.getObjectByName(name) ?? null
+  const ailerons: MovingParts['ailerons'] = []
+  const gear: MovingParts['gear'] = []
+  for (const [name, side] of [['left', -1], ['right', 1]] as const) {
+    const aileron = get(`aileron_${name}`)
+    const axis = aileron?.userData.axis as [number, number, number] | undefined
+    if (aileron && axis) ailerons.push({ node: aileron, axis: new Vector3(...axis), side })
+    const leg = get(`gear_${name}`)
+    if (leg) gear.push({ node: leg, side, home: leg.position.z })
+  }
+  const nose = get('gear_nose')
+  if (nose) gear.push({ node: nose, side: 0, home: nose.position.z })
+  return { propeller: get('propeller'), ailerons, tailplane: get('tailplane'), rudder: get('rudder'), gear }
+}
+
+/** Set every hinge. Angles in radians, `extended` 0 (wheels up) to 1 (down). */
+function poseParts(
+  parts: MovingParts,
+  aileron: number,
+  elevator: number,
+  rudder: number,
+  extended: number,
+) {
+  for (const a of parts.ailerons) a.node.quaternion.setFromAxisAngle(a.axis, aileron * a.side)
+  if (parts.tailplane) parts.tailplane.rotation.y = -elevator
+  if (parts.rudder) parts.rudder.rotation.z = rudder
+
+  const fold = (1 - extended) * (Math.PI / 2)
+  for (const leg of parts.gear) {
+    // the mains fold flat into the wing toward the cabin; the nose leg swings
+    // back into the cowling and is drawn up with it
+    if (leg.side) leg.node.rotation.x = -leg.side * fold
+    else {
+      leg.node.rotation.y = -fold
+      leg.node.position.z = leg.home + (1 - extended) * NOSE_GEAR_STOW
+    }
+    leg.node.visible = extended > 0.02
+  }
+}
 
 /** Each vertex of a mesh, in normalized model space. */
 function forEachVertex(mesh: Mesh, fn: (v: Vector3, i: number) => void) {
@@ -175,136 +223,6 @@ function forEachVertex(mesh: Mesh, fn: (v: Vector3, i: number) => void) {
     fn(v, i)
   }
 }
-
-/**
- * Find the propeller inside the airframe mesh.
- *
- * The model ships its propeller fused into the fuselage, so there is nothing to
- * look up by name - but there is a shape to look for. Everything within 2% of
- * the span behind the nose is either the spinner cone (a tight cluster of small
- * radii around the shaft) or a blade (a thin sheet reaching most of the way to
- * the tip). Sorting that slab's radii and taking the widest gap in the lower
- * half separates the two: below the gap is the spinner, above it are the blades.
- *
- * The mounting plane then comes for free - the furthest aft any vertex gets
- * while still inside the spinner radius is exactly where the cone ends and the
- * cowling takes over.
- */
-function measureSpinner(fuselage: Mesh, span: number): Spinner | null {
-  const position = fuselage.geometry?.getAttribute('position')
-  if (!position || position.count < 3) return null
-
-  let minZ = Infinity
-  forEachVertex(fuselage, (p) => {
-    if (p.z < minZ) minZ = p.z
-  })
-  if (!Number.isFinite(minZ)) return null
-
-  const slabBack = minZ + span * SPINNER_SLAB
-  let minX = Infinity
-  let maxX = -Infinity
-  let minY = Infinity
-  let maxY = -Infinity
-  forEachVertex(fuselage, (p) => {
-    if (p.z > slabBack) return
-    minX = Math.min(minX, p.x)
-    maxX = Math.max(maxX, p.x)
-    minY = Math.min(minY, p.y)
-    maxY = Math.max(maxY, p.y)
-  })
-  if (!Number.isFinite(minX)) return null
-
-  // the blades are symmetric about the shaft, so the slab's own bounding box
-  // centre is the shaft - no averaging, which vertex density would skew
-  const x = (minX + maxX) / 2
-  const y = (minY + maxY) / 2
-
-  const radii: number[] = []
-  forEachVertex(fuselage, (p) => {
-    if (p.z <= slabBack) radii.push(Math.hypot(p.x - x, p.y - y))
-  })
-  if (radii.length < 8) return null
-  radii.sort((a, b) => a - b)
-
-  const tipRadius = radii[radii.length - 1]
-  if (!(tipRadius > 0)) return null
-
-  let widest = 0
-  let radius = tipRadius * 0.22
-  for (let i = 1; i < radii.length; i += 1) {
-    if (radii[i] > tipRadius * 0.6) break
-    const gap = radii[i] - radii[i - 1]
-    if (gap > widest) {
-      widest = gap
-      radius = radii[i - 1]
-    }
-  }
-  // a fused cone and blade roots that touch leave no gap worth trusting
-  if (widest < tipRadius * 0.015 || radius <= 0) radius = tipRadius * 0.22
-
-  let z = slabBack
-  const cowlLimit = minZ + span * 0.25
-  forEachVertex(fuselage, (p) => {
-    if (p.z > cowlLimit || p.z <= z) return
-    if (Math.hypot(p.x - x, p.y - y) <= radius * 1.02) z = p.z
-  })
-
-  return { x, y, z, radius, tipRadius, measured: true }
-}
-
-/**
- * Drop the fused blades, keep the spinner and the cowling.
- *
- * Only whole triangles go: a triangle whose three vertices all sit in the
- * propeller slab *and* all sit outside the spinner is blade and nothing else.
- * Anything straddling the boundary is cowling, so it stays and the nose keeps
- * its skin. The geometry is cloned first, because `Object3D.clone()` shares it
- * with the cached glTF.
- */
-function stripFusedBlades(fuselage: Mesh, spinner: Spinner, span: number): number {
-  const source = fuselage.geometry as BufferGeometry
-  const position = source.getAttribute('position') as BufferAttribute | undefined
-  if (!position) return 0
-
-  let minZ = Infinity
-  forEachVertex(fuselage, (p) => {
-    if (p.z < minZ) minZ = p.z
-  })
-  const slabBack = minZ + span * SPINNER_SLAB
-  const cut = spinner.radius * BLADE_MARGIN
-
-  const isBlade = new Uint8Array(position.count)
-  forEachVertex(fuselage, (p, i) => {
-    const outside = Math.hypot(p.x - spinner.x, p.y - spinner.y) > cut
-    isBlade[i] = p.z <= slabBack && outside ? 1 : 0
-  })
-
-  const index = source.getIndex()
-  const count = index ? index.count : position.count
-  const kept: number[] = []
-  let removed = 0
-  for (let i = 0; i + 2 < count; i += 3) {
-    const a = index ? index.getX(i) : i
-    const b = index ? index.getX(i + 1) : i + 1
-    const c = index ? index.getX(i + 2) : i + 2
-    if (isBlade[a] && isBlade[b] && isBlade[c]) {
-      removed += 1
-      continue
-    }
-    kept.push(a, b, c)
-  }
-  if (!removed) return 0
-
-  const geometry = source.clone()
-  geometry.setIndex(kept)
-  geometry.computeBoundingBox()
-  geometry.computeBoundingSphere()
-  fuselage.geometry = geometry
-  return removed
-}
-
-/** Vite's dev flag, reached without pulling its ambient types into tsconfig. */
-const DEV = (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV === true
 
 /* ---- the arrival ---------------------------------------------------------
  *
@@ -322,8 +240,6 @@ const DEV = (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV ===
 const ENTRY_BELOW = 2.4
 /** And the bank it is still holding off the runway. */
 const ENTRY_BANK = 0.2
-
-let loggedSpinner = false
 
 /**
  * Centre the model on its own bounding box and point it down −Z, so the rest of
@@ -344,21 +260,19 @@ function normalize(source: Object3D): Normalized {
   // normalized space the rest of the file talks in
   object.updateMatrixWorld(true)
 
-  let fuselage: Mesh | null = null
-  let densest = 0
   const meshes: Mesh[] = []
   object.traverse((child) => {
     const mesh = child as Mesh
     if (!mesh.isMesh) return
-    mesh.castShadow = false
-    mesh.receiveShadow = false
+    const material = mesh.material as MeshStandardMaterial
+    // glass that throws a solid shadow turns the cabin into a cave
+    mesh.castShadow = !material.transparent
+    mesh.receiveShadow = !material.transparent
+    material.envMapIntensity = AIRFRAME_ENV_INTENSITY
     meshes.push(mesh)
-    const count = mesh.geometry?.getAttribute('position')?.count ?? 0
-    if (count > densest) {
-      densest = count
-      fuselage = mesh
-    }
   })
+  const fuselage = (object.getObjectByName('airframe_paint') as Mesh | undefined) ?? null
+  const moving = findParts(object)
 
   const span = Math.max(size.x, 1e-3)
 
@@ -377,21 +291,10 @@ function normalize(source: Object3D): Normalized {
     })
   }
 
-  const skin = fuselage as Mesh | null
-  const measured = skin ? measureSpinner(skin, span) : null
-  const spinner: Spinner = measured ?? {
-    x: 0,
-    y: 0,
-    z: -size.z / 2 + span * 0.02,
-    radius: span * 0.045,
-    tipRadius: span * 0.19,
-    measured: false,
-  }
-  const removed = skin && measured ? stripFusedBlades(skin, spinner, span) : 0
-
-  if (DEV && !loggedSpinner) {
-    loggedSpinner = true
-    console.info('[plane] spinner', { ...spinner, span, bladeTrianglesRemoved: removed })
+  let propRadius = 0
+  if (moving.propeller) {
+    const disc = new Box3().setFromObject(moving.propeller).getSize(new Vector3())
+    propRadius = Math.max(disc.x, disc.y) / 2
   }
 
   return {
@@ -401,12 +304,14 @@ function normalize(source: Object3D): Normalized {
     tailOffset: size.z / 2,
     wingY,
     wingZ,
-    spinner,
+    moving,
+    propRadius,
     fuselage,
   }
 }
 
 const TWO_PI = Math.PI * 2
+const KEY_DIRECTION = new Vector3(...SUN_DIRECTION)
 
 /**
  * The representative of `target` nearest the current angle. Keeping the heading
@@ -470,11 +375,15 @@ function NavLights({
   wingY,
   wingZ,
   tailZ,
+  landing,
+  noseZ,
 }: {
   span: number
   wingY: number
   wingZ: number
   tailZ: number
+  landing: RefObject<SpriteMaterial>
+  noseZ: number
 }) {
   const texture = useMemo(() => lightTexture(), [])
   useEffect(() => () => texture.dispose(), [texture])
@@ -483,6 +392,7 @@ function NavLights({
     () => ({
       red: new Color(NAV_LIGHT_RED).multiplyScalar(NAV_LIGHT_INTENSITY),
       green: new Color(NAV_LIGHT_GREEN).multiplyScalar(NAV_LIGHT_INTENSITY),
+      landing: new Color(LANDING_LIGHT_COLOR).multiplyScalar(NAV_STROBE_INTENSITY),
       white: new Color(NAV_LIGHT_WHITE).multiplyScalar(NAV_STROBE_INTENSITY),
     }),
     [],
@@ -533,6 +443,19 @@ function NavLights({
           toneMapped={false}
         />
       </sprite>
+      {/* landing light, under the spinner */}
+      <sprite position={[0, -span * 0.055, noseZ * 0.86]} scale={[size * 3.2, size * 3.2, 1]}>
+        <spriteMaterial
+          ref={landing}
+          map={texture}
+          color={colors.landing}
+          blending={AdditiveBlending}
+          transparent
+          opacity={0}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </sprite>
     </group>
   )
 }
@@ -542,6 +465,13 @@ export function Plane() {
   const model = useMemo(() => normalize(gltf.scene), [gltf.scene])
 
   const rig = useRef<Group>(null)
+  const key = useRef<DirectionalLight>(null)
+  // the frame loop writes to these, so it holds them by ref
+  const moving = useRef<MovingParts | null>(null)
+  useLayoutEffect(() => {
+    moving.current = model.moving
+  }, [model])
+  const landing = useRef<SpriteMaterial>(null)
   const scaler = useRef<Group>(null)
 
   const springs = useRef({
@@ -552,6 +482,10 @@ export function Plane() {
     pitch: spring(0),
     // an arrival starts nose-away; everything else starts facing the viewer
     heading: spring(state.entry < 1 ? HEADING_AWAY : HEADING_AT_CAMERA),
+    aileron: spring(0),
+    elevator: spring(0),
+    rudder: spring(0),
+    gear: spring(1),
   })
   /**
    * The reversal gate, on the scroll itself: +1 flying toward the viewer,
@@ -573,7 +507,8 @@ export function Plane() {
   useFrame(({ clock }, delta) => {
     const group = rig.current
     const track = getTrack()
-    if (!group || !track) return
+    const parts = moving.current
+    if (!group || !track || !parts) return
     // a resumed tab hands rAF one huge delta; the springs are stable under it,
     // but clamping keeps the noise terms from jumping a whole cycle
     const dt = clamp(delta, 1 / 240, 1 / 20)
@@ -738,6 +673,43 @@ export function Plane() {
     euler.current.set(pitch, heading, roll)
     group.rotation.copy(euler.current)
 
+    /* the control surfaces --------------------------------------------------- */
+    // They lead, the way real ones do: a surface is deflected by how far the
+    // aircraft still has to go, so it moves first, the airframe follows, and it
+    // streams flat again once the attitude has arrived.
+    const deflect = (error: number, gain: number) => clamp(error * gain, -SURFACE_MAX, SURFACE_MAX)
+    const aileron = stepSpring(
+      s.aileron,
+      deflect(rollTarget - roll, AILERON_GAIN) + noise(t, 6.2) * SURFACE_TRIM,
+      OMEGA_SURFACE,
+      dt,
+    )
+    const elevator = stepSpring(
+      s.elevator,
+      deflect(pitchTarget - pitch, ELEVATOR_GAIN) + noise(t, 2.6) * SURFACE_TRIM * 0.5,
+      OMEGA_SURFACE,
+      dt,
+    )
+    const yaw = stepSpring(s.rudder, deflect(headingTarget - heading, RUDDER_GAIN), OMEGA_SURFACE, dt)
+    /* the undercarriage: up through the climb, down again for CONTACT --------- */
+    const down = still ? 0 : Math.max(1 - ramp(p, GEAR_UP_FROM, GEAR_UP_TO), turning)
+    const extended = clamp(stepSpring(s.gear, down, OMEGA_GEAR, dt), 0, 1)
+    poseParts(parts, aileron, elevator, yaw, extended)
+
+    // the landing light comes on with the wheels, and only dazzles head-on
+    if (landing.current) {
+      const facing = Math.max(0, -Math.cos(heading))
+      landing.current.opacity = extended * Math.pow(facing, 6) * 0.9
+    }
+
+    // the key light rides with the aircraft so a small, sharp shadow map is
+    // always wrapped round it; its direction never changes
+    if (key.current) {
+      key.current.position.copy(KEY_DIRECTION).multiplyScalar(KEY_DISTANCE).add(group.position)
+      key.current.target.position.copy(group.position)
+      key.current.target.updateMatrixWorld()
+    }
+
     /* what the propeller needs to know -------------------------------------- */
     finale.current.boost = turning
     finale.current.grow = 1 + FINALE_PROP_GROW * approach * approach
@@ -746,7 +718,7 @@ export function Plane() {
        actually cues CONTACT's reveal (see store.ts) rather than a fixed scroll
        position — so the trigger tracks the close-up moment even if the
        finale's timing or depth is retuned later. */
-    const propRadius = model.spinner.tipRadius * scale.current * finale.current.grow
+    const propRadius = model.propRadius * scale.current * finale.current.grow
     const distance = Math.max(CAMERA_Z - z, 0.05)
     const tanHalfFov = halfH / PLANE_DEPTH
     setPropellerCoverage(propRadius / (tanHalfFov * distance))
@@ -757,28 +729,44 @@ export function Plane() {
     setAttitude(MathUtils.radToDeg(heading), roll, s.x.velocity / Math.max(halfW, 1e-3))
   })
 
+  const shadows = AIRFRAME_SHADOWS && size.width > MOBILE_MAX_WIDTH
+
   return (
+    <>
+    <directionalLight
+      ref={key}
+      intensity={2.4}
+      color="#ffd2a4"
+      castShadow={shadows}
+      shadow-mapSize={[1024, 1024]}
+      shadow-bias={-0.0006}
+      shadow-normalBias={0.02}
+      shadow-camera-left={-SHADOW_EXTENT}
+      shadow-camera-right={SHADOW_EXTENT}
+      shadow-camera-top={SHADOW_EXTENT}
+      shadow-camera-bottom={-SHADOW_EXTENT}
+      shadow-camera-near={KEY_DISTANCE - SHADOW_EXTENT * 1.5}
+      shadow-camera-far={KEY_DISTANCE + SHADOW_EXTENT * 1.5}
+    />
     <group ref={rig}>
       <group ref={scaler}>
         <primitive object={model.object} />
         {/* the paint is projected onto the skin itself, so it lives in the
             fuselage mesh's own space rather than beside it in the tree */}
         {model.fuselage && createPortal(<Livery fuselage={model.fuselage} />, model.fuselage)}
-        <Propeller
-          radius={model.spinner.tipRadius}
-          position={[model.spinner.x, model.spinner.y, model.spinner.z]}
-          // the model keeps its own spinner, so the procedural hub and cone
-          // would sit inside it: they are only for the unmeasured fallback
-          hub={!model.spinner.measured}
-          finale={finale}
-        />
+        {model.moving.propeller && (
+          <Propeller part={model.moving.propeller} finale={finale} />
+        )}
         <NavLights
           span={model.span}
           wingY={model.wingY}
           wingZ={model.wingZ}
           tailZ={model.tailOffset}
+          landing={landing}
+          noseZ={-model.noseOffset}
         />
       </group>
     </group>
+    </>
   )
 }
