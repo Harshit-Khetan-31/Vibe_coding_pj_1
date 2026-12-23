@@ -38,7 +38,11 @@ const DAYS = Object.values(DAY_BY_SECTION).map(resolve)
 export const today: Day = resolve(DAY_BY_SECTION.intro)
 
 /** `at` is a section index with a fraction: 1.25 is a quarter of the way from the second to the third. */
-export function sampleDay(at: number) {
+/**
+ * ... and `night` pulls the result toward the last sky of the day, which is how the
+ * opening gets from the runway to the dawn without passing through the hours between.
+ */
+export function sampleDay(at: number, night = 0) {
   const i = Math.min(DAYS.length - 1, Math.max(0, Math.floor(at)))
   const a = DAYS[i]
   const b = DAYS[Math.min(DAYS.length - 1, i + 1)]
@@ -46,4 +50,9 @@ export function sampleDay(at: number) {
   for (const k of COLORS) today[k].lerpColors(a[k], b[k], t)
   for (const k of NUMBERS) today[k] = a[k] + (b[k] - a[k]) * t
   today.sunDir.lerpVectors(a.sunDir, b.sunDir, t).normalize()
+  if (night <= 0) return
+  const last = DAYS[DAYS.length - 1]
+  for (const k of COLORS) today[k].lerp(last[k], night)
+  for (const k of NUMBERS) today[k] += (last[k] - today[k]) * night
+  today.sunDir.lerp(last.sunDir, night).normalize()
 }

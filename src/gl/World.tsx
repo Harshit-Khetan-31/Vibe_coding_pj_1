@@ -3,6 +3,7 @@ import { measureLayout } from '../flight/layout'
 import { buildTrack } from '../flight/track'
 import { setLoadPart, setPointer, setScroll, setTrack } from '../flight/store'
 import { SkyFallback } from './SkyFallback'
+import { WorldBoundary } from './WorldBoundary'
 import { hasWebGL } from './webgl'
 import './World.css'
 
@@ -123,9 +124,11 @@ export function World() {
 
   return (
     <div className="world" aria-hidden="true">
-      <Suspense fallback={<SkyFallback />}>
-        <Scene frameloop={frameloop} />
-      </Suspense>
+      <WorldBoundary>
+        <Suspense fallback={<SkyFallback />}>
+          <Scene frameloop={frameloop} />
+        </Suspense>
+      </WorldBoundary>
     </div>
   )
 }

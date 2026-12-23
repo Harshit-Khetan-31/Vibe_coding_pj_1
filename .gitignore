@@ -17,3 +17,10 @@ tsconfig.tsbuildinfo
 # reference. If it's already tracked in git, `git rm -r --cached plane.glb`
 # once to stop tracking it (see the message from Claude for the exact steps).
 /plane.glb/
+
+# signature photo and video, and other private or large reference files
+/references/*
+!/references/REFERENCES.md
+
+# the real signature stays local until it is approved for the public site
+/src/content/signature.private.ts

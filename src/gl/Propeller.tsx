@@ -97,7 +97,7 @@ const DISC_FRAG = /* glsl */ `
   }
 `
 
-export type FinaleRef = MutableRefObject<{ boost: number; grow: number }>
+export type FinaleRef = MutableRefObject<{ boost: number; grow: number; power: number }>
 
 const smoothstep01 = (t: number) => {
   const x = clamp(t, 0, 1)
@@ -172,7 +172,7 @@ export function Propeller({ part, finale }: { part: Object3D; finale: FinaleRef 
     const live = turning.current
     if (!live) return
     const dt = clamp(delta, 1 / 240, 1 / 20)
-    const drive = Math.max(state.throttle, finale.current.boost)
+    const drive = Math.max(state.throttle, finale.current.boost, finale.current.power)
     // idle is a floor: the engine is running the whole way down the page
     const rps = PROP_IDLE_RPS + (PROP_MAX_RPS - PROP_IDLE_RPS) * drive
 

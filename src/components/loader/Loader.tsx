@@ -1,91 +1,109 @@
 import { useEffect, useRef } from 'react'
+import { signature } from '../../content/signature'
 import {
   endLoader,
   getLoadParts,
   isLoaderFailed,
-  setLoadPart,
   revealSection,
   setEntry,
-  setLoaderReadout,
+  setLoadPart,
   state,
 } from '../../flight/store'
-import { RUNWAY_HEADING } from '../../flight/profile'
 import { hasWebGL } from '../../gl/webgl'
-import { createRunway, clamp, sstep, type Runway, type RunwayPhase } from './runway'
+import { createDust } from './dust'
+import { LOADER_STYLE } from './style'
+import { createPen } from './pen'
 import './Loader.css'
 
 /**
- * The takeoff. It is the first thing on screen and the last thing to leave.
+ * The opening: a signature at night, a takeoff, and the same aircraft coming
+ * down out of the dawn onto the home page.
  *
- * The whole sequence runs in one rAF loop on refs: React mounts the canvas and
- * the counter once and then hears nothing more from this file until the loader
- * is over. Nothing here reads layout per frame, and nothing here sets React
- * state per frame — a loader that stutters while it tells you the page is
- * loading is worse than no loader.
- *
- * Underneath, the real world is already mounting: `<Scene>` is requested from
- * the first frame, and the four things that have to happen before the page is
- * ready are exactly the four things the counter is counting.
+ * One rAF loop on refs; React hears nothing until it is over. The real world is
+ * loading underneath the whole time, and the takeoff is flown by the real
+ * aircraft (`state.opening`, read by `Plane.tsx`), so there is no picture to swap
+ * for another one at the end.
  */
-
-/* ---- what "loading" means, and what each part of it is worth ------------- */
 
 const WEIGHTS = { fonts: 0.1, chunk: 0.25, assets: 0.5, world: 0.15 }
 
-/** Display smoothing: the counter chases the real figure, it never jumps. */
-const TAU_COUNT = 0.09
-
-/* ---- the sequence, at the reference's timings ---------------------------- */
-
-const HOLD_SECONDS = 0.75
-const ROLL_SECONDS = 3.3
-/** The last stretch of the roll, over which the real aircraft flies in. */
-const ENTRY_SECONDS = 1.2
-/** Ground speed at the end of the roll, and the two call-outs on the way. */
-const V_LIFTOFF = 152
-const V1 = 108
-const V_ROTATE = 126
-const ALT_HANDOFF = 1480
-/** Skipping plays the rest of it at this rate. */
+/** The signature is never written faster than this, however fast the load, seconds. */
+const WRITE_SECONDS = 1.9
+/** How the pen spreads itself over a load it cannot see the end of, seconds. */
+const CREEP_SECONDS = 2.4
+/** The aircraft writing it: the pace is the aircraft's, not the network's. */
+const TRAIL_SECONDS = 3.8
+const TRAIL_LEAVE_SECONDS = 0.9
+/** A finished signature is looked at for this long. */
+const HOLD_SECONDS = 0.45
+const ROLL_SECONDS = 2.5
+const ARRIVE_SECONDS = 1.5
+/** The page takes over this far into the arrival. */
+const HANDOFF_AT = 0.45
+/** Skipping plays the rest at this rate. */
 const SKIP_RATE = 4
-/** No progress at all for this long and we stop waiting for the world. */
+/** No progress for this long and the page stops waiting for the world. */
 const STALL_SECONDS = 12
 
-const pad = (n: number, w: number) => String(Math.max(0, Math.round(n))).padStart(w, '0')
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
+type Stage = 'load' | 'trail' | 'leave' | 'hold' | 'roll' | 'arrive'
+
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+const ramp = (a: number, b: number, v: number) => clamp((v - a) / (b - a))
+const ease = (t: number) => t * t * (3 - 2 * t)
+
+const strokes = signature.strokes
 
 export function Loader({ onDone }: { onDone: () => void }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const counter = useRef<HTMLDivElement>(null)
-  const hint = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
+  const night = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const art = useRef<SVGSVGElement>(null)
+  const hint = useRef<HTMLDivElement>(null)
   const done = useRef(onDone)
   useEffect(() => {
     done.current = onDone
   }, [onDone])
 
   useEffect(() => {
-    const el = canvas.current
     const box = root.current
-    if (!el || !box) return
+    const svg = art.current
+    if (!box || !svg || !night.current) return
+    const cover = night.current
+    const plain = window.matchMedia('(prefers-reduced-motion: reduce)').matches || !hasWebGL()
+    const style = plain || !strokes.length ? 'sign' : LOADER_STYLE
 
-    // A runway drawn over a world that will never appear is a promise the page
-    // cannot keep: with no WebGL the site is the painted fallback, so the
-    // loader is the counter and a fade, the same as under reduced motion.
-    const reduced =
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches || !hasWebGL()
-    const runway: Runway | null = reduced ? null : createRunway(el)
-    // no 2D context either: there is nothing to draw, so take the plain path
-    const plain = reduced || !runway
+    const ink = [...svg.querySelectorAll<SVGPathElement>('.sig__ink')]
+    const glow = [...svg.querySelectorAll<SVGPathElement>('.sig__glow')]
+    const tip = svg.querySelector<SVGCircleElement>('.sig__tip')
+    const pen = ink.length ? createPen(ink) : null
 
-    if (plain) box.dataset.plain = 'true'
-    runway?.resize()
-    runway?.seed()
+    const write = (u: number) => {
+      if (!pen) return
+      pen.written(u).forEach((done, i) => {
+        for (const path of [ink[i], glow[i]]) {
+          path.style.strokeDasharray = `${pen.lengths[i]} ${pen.lengths[i] + 9}`
+          path.style.strokeDashoffset = `${pen.lengths[i] - done}`
+          // a round cap on a stroke of no length is still a dot
+          path.style.visibility = done > 0.01 ? 'visible' : 'hidden'
+        }
+      })
+      const nib = pen.at(u)
+      tip?.setAttribute('cx', String(nib.x))
+      tip?.setAttribute('cy', String(nib.y))
+      tip?.setAttribute('opacity', u > 0 && u < 1 && nib.down ? '1' : '0')
+    }
+    write(plain ? 1 : 0)
 
-    /* ---- scroll lock --------------------------------------------------- */
-    // the page is not scrollable until the flight is airborne. Lenis is
-    // stopped in useLenis; this handles the native side and the browser's own
-    // attempt to restore a scroll position from the last visit.
+    // measured once a frame at most: reading it for every dot would not be cheap
+    let matrix = svg.getScreenCTM()!
+    const toScreen = (x: number, y: number): [number, number] => {
+      const p = new DOMPoint(x, y).matrixTransform(matrix)
+      return [p.x, p.y]
+    }
+    let dust = style === 'particles' && pen && canvas.current ? createDust(canvas.current, pen, toScreen) : null
+    svg.dataset.hidden = String(style === 'particles')
+
+    /* ---- scroll lock ---------------------------------------------------- */
     const previousRestoration = history.scrollRestoration
     try {
       history.scrollRestoration = 'manual'
@@ -95,36 +113,11 @@ export function Loader({ onDone }: { onDone: () => void }) {
     window.scrollTo(0, 0)
     document.body.dataset.loader = 'active'
 
-    /* ---- state --------------------------------------------------------- */
-    let T = 0
-    let p = 0
-    let phase: RunwayPhase = 'load'
-    let hand = 0
-    let holdT = 0
-    let speedup = 1
-    let last = performance.now()
-    let lastTarget = 0
-    let stalled = 0
-    let handedOff = false
-    let fading = false
-    let frame = 0
-    const calls = new Set<string>()
-
-    const readout = (next: Parameters<typeof setLoaderReadout>[0]) => setLoaderReadout(next)
-    readout({ heading: RUNWAY_HEADING, phaseLabel: 'ON BLOCKS', callout: 'RWY 11' })
-
-    const call = (text: string) => readout({ callout: text })
-
-    /* ---- input --------------------------------------------------------- */
-    const hover = window.matchMedia('(hover: hover)').matches
-    const onPointerMove = (event: PointerEvent) => {
-      runway?.setPointer((event.clientX / window.innerWidth) * 2 - 1, (event.clientY / window.innerHeight) * 2 - 1)
-    }
-    if (hover && !plain) window.addEventListener('pointermove', onPointerMove, { passive: true })
-
-    // any key or click once the counter has arrived plays the rest at 4x
+    /* ---- input ---------------------------------------------------------- */
+    let rate = 1
+    let stage: Stage = 'load'
     const skip = () => {
-      if (phase === 'hold' || phase === 'hand') speedup = SKIP_RATE
+      if (stage !== 'load') rate = SKIP_RATE
     }
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Tab') skip()
@@ -132,38 +125,12 @@ export function Loader({ onDone }: { onDone: () => void }) {
     window.addEventListener('pointerdown', skip)
     window.addEventListener('keydown', onKey)
 
-    // the first of the four parts the counter counts. The others are reported
-    // by World and by the Scene chunk itself.
     document.fonts?.ready
       .then(() => setLoadPart('fonts', 1))
       .catch(() => setLoadPart('fonts', 1))
 
-    const onResize = () => runway?.resize()
-    window.addEventListener('resize', onResize)
-
-    // a hidden tab gets no frames; the clock resets on the way back so the
-    // sequence resumes where it was instead of jumping a whole hidden minute
-    const onVisibility = () => {
-      if (!document.hidden) last = performance.now()
-    }
-    document.addEventListener('visibilitychange', onVisibility)
-
-    /* ---- the handoff ---------------------------------------------------- */
-
-    /** Fade the overlay off the real sky. `seconds` 0 means "now". */
-    const fadeOut = (seconds: number, delay = 0) => {
-      if (fading) return
-      fading = true
-      box.style.transition = `opacity ${seconds}s ease ${delay}s`
-      box.style.opacity = '0'
-    }
-
-    /**
-     * The page takes over. The overlay is still on screen — by now it has
-     * faded to nothing over the real sky — but everything underneath it stops
-     * waiting: INTRO reveals, the rail and the masthead dissolve back in, the
-     * instruments go back to reading the scroll and the scroll unlocks.
-     */
+    /* ---- leaving -------------------------------------------------------- */
+    let handedOff = false
     const handOff = () => {
       if (handedOff) return
       handedOff = true
@@ -171,175 +138,203 @@ export function Loader({ onDone }: { onDone: () => void }) {
       document.body.dataset.loader = 'handoff'
       endLoader()
     }
-
-    /** The end of the arrival: the overlay comes off the page for good. */
-    const finish = () => {
+    let timer = 0
+    /** Straight to the page: nothing to fly, or nothing to fly it in. */
+    const cut = () => {
+      stopped = true
+      state.opening.stage = 'none'
+      state.opening.night = 0
       setEntry(1)
       handOff()
-      done.current()
+      box.style.transition = 'opacity 0.6s ease'
+      box.style.opacity = '0'
+      timer = window.setTimeout(() => done.current(), 620)
     }
 
-    /* ---- the loop -------------------------------------------------------- */
+    /* ---- the loop ------------------------------------------------------- */
+    let frame = 0
+    let stopped = false
+    let last = performance.now()
+    let time = 0
+    let t = 0
+    let loaded = 0
+    let stalled = 0
+    let shown = 0
+    let uncovered = false
+    const go = (next: Stage) => {
+      stage = next
+      t = 0
+      box.dataset.stage = next
+    }
+    if (!plain) {
+      state.opening.stage = 'runway'
+      state.opening.night = 1
+      state.opening.t = 0
+    }
+
+    /** Put the aircraft on a point of the screen, pointing along its own path. */
+    const flyTo = (x: number, y: number, from: [number, number]) => {
+      const o = state.opening
+      o.x = (x / window.innerWidth) * 2 - 1
+      o.y = 1 - (y / window.innerHeight) * 2
+      const [dx, dy] = [x - from[0], from[1] - y]
+      const length = Math.hypot(dx, dy)
+      if (length > 0.5) {
+        // eased, or the tight loops of handwriting would spin it on the spot
+        o.dx += (dx / length - o.dx) * 0.22
+        o.dy += (dy / length - o.dy) * 0.22
+      }
+      return [x, y] as [number, number]
+    }
+    let at: [number, number] = [0, 0]
+
+    const uncover = () => {
+      if (uncovered) return
+      uncovered = true
+      cover.dataset.off = 'true'
+    }
 
     const tick = (now: number) => {
+      if (stopped) return
       frame = requestAnimationFrame(tick)
-      if (document.hidden) {
-        last = now
-        return
-      }
-      const raw = clamp((now - last) / 1000, 0, 1 / 20)
+      const raw = clamp((now - last) / 1000, 0, 0.05)
       last = now
-      // the load phase always runs in real time: only the flight can be skipped
-      const dt = raw * (phase === 'load' ? 1 : speedup)
-      T += raw
+      if (document.hidden) return
+      const dt = raw * rate
+      time += raw
+      t += dt
 
-      if (phase === 'load') {
+      if (stage === 'load') {
         const parts = getLoadParts()
-        const target =
-          100 *
-          (parts.fonts * WEIGHTS.fonts +
+        const next = Math.max(
+          loaded,
+          parts.fonts * WEIGHTS.fonts +
             parts.chunk * WEIGHTS.chunk +
             parts.assets * WEIGHTS.assets +
-            parts.world * WEIGHTS.world)
+            parts.world * WEIGHTS.world,
+        )
+        stalled = next > loaded + 1e-4 ? 0 : stalled + raw
+        loaded = next
+        box.setAttribute('aria-valuenow', String(Math.round(loaded * 100)))
+        if (isLoaderFailed() || stalled > STALL_SECONDS) return cut()
 
-        // monotonic: the counter is a promise, and a promise that goes
-        // backwards is a bug however honest the underlying number is
-        const climbed = Math.max(target, lastTarget)
-        stalled = climbed > lastTarget + 0.01 ? 0 : stalled + raw
-        lastTarget = climbed
-
-        p += (climbed - p) * (1 - Math.exp(-raw / TAU_COUNT))
-        if (p > climbed) p = climbed
-
-        // a glTF that will not load, or a world that never finishes: stop
-        // waiting and let the page have its fallback
-        if (isLoaderFailed() || stalled > STALL_SECONDS) {
-          p = 100
-          fadeOut(0.5)
-          finish()
-          phase = 'done'
-        } else if (climbed >= 99.99 && p > 99.6) {
-          p = 100
-          phase = 'hold'
-          if (plain) {
-            // reduced motion, no WebGL, or no canvas: the counter was the
-            // whole show
-            fadeOut(0.6)
-            finish()
-            phase = 'done'
-          } else {
-            call('CLEARED FOR TAKEOFF')
-          }
+        // the pen follows the load at the pace of a hand. On a slow one it keeps
+        // moving, slower and slower, and saves the end of the name for the end
+        const reach = loaded >= 0.9999 ? 1 : Math.max(loaded * 0.9, 0.9 * (1 - Math.exp(-time / CREEP_SECONDS)))
+        const pace = 1 / WRITE_SECONDS
+        shown = Math.min(1, shown + raw * (reach === 1 ? pace : Math.min(pace, Math.max(0, reach - shown) * 2.2)))
+        if (plain) {
+          if (shown >= 0.999) cut()
+          return
         }
-      } else if (phase === 'hold') {
-        holdT += dt
-        if (holdT > 0.2 && hint.current) hint.current.dataset.on = 'true'
-        if (holdT > 0.25 && counter.current) counter.current.style.opacity = '0'
-        if (holdT > HOLD_SECONDS) {
-          phase = 'hand'
-          // the overlay dissolves onto the real sky while the aircraft is
-          // still climbing through it, so the two pictures overlap
-          fadeOut(1.2 / speedup, 1.6 / speedup)
+        if (style === 'sign') write(shown)
+        dust?.draw(time, shown, 0, 1)
+        if (shown >= 0.999) {
+          write(style === 'trail' ? 0 : 1)
+          if (hint.current) hint.current.dataset.on = 'true'
+          uncover()
+          if (style === 'trail') state.opening.stage = 'write'
+          go(style === 'trail' ? 'trail' : 'hold')
         }
-      } else if (phase === 'hand') {
-        hand += dt / ROLL_SECONDS
-        if (speedup > 1) fadeOut(0.4)
-        if (hand > 0.8) {
+        return
+      }
+
+      const opening = state.opening
+      matrix = svg.getScreenCTM()!
+      if (stage === 'trail' && pen) {
+        const u = clamp(t / TRAIL_SECONDS)
+        // it flies in from the left before the first stroke
+        const inbound = 0.14
+        if (u < inbound) {
+          const k = u / inbound
+          const start = pen.at(0)
+          const [x, y] = toScreen(start.x, start.y)
+          at = flyTo(x - (1 - k) * window.innerWidth * 0.5, y + (1 - k) ** 2 * 160, at)
+        } else {
+          const v = (u - inbound) / (1 - inbound)
+          write(v)
+          const nib = pen.at(v)
+          at = flyTo(...toScreen(nib.x, nib.y), at)
+        }
+        if (u >= 1) go('leave')
+      } else if (stage === 'leave') {
+        const k = clamp(t / TRAIL_LEAVE_SECONDS)
+        at = flyTo(at[0] + dt * window.innerWidth * 0.22, at[1] - dt * window.innerHeight * (0.2 + 2.2 * k), at)
+        opening.night = 1 - 0.5 * ease(k)
+        svg.style.opacity = String(1 - ease(ramp(0.35, 1, k)))
+        if (k >= 1) {
+          opening.stage = 'none'
+          go('arrive')
+        }
+      } else if (stage === 'hold') {
+        dust?.draw(time, 1, ease(ramp(HOLD_SECONDS, HOLD_SECONDS + 0.8, t)), 1)
+        if (t > HOLD_SECONDS + (dust ? 0.8 : 0)) go('roll')
+      } else if (stage === 'roll') {
+        const k = clamp(t / ROLL_SECONDS)
+        opening.t = k
+        opening.night = 1 - 0.5 * ease(ramp(0.72, 1, k))
+        if (dust) {
+          dust.draw(time, 1, 1, 1 - ramp(0, 0.18, k))
+          if (k > 0.2) dust = null
+        }
+        // it goes as the aircraft climbs through it
+        svg.style.opacity = String(1 - ease(ramp(0.58, 0.86, k)))
+        if (k >= 1) {
+          opening.stage = 'none'
+          go('arrive')
+        }
+      } else if (stage === 'arrive') {
+        const k = clamp(t / ARRIVE_SECONDS)
+        opening.night = 0.5 * (1 - ease(ramp(0, 0.7, k)))
+        setEntry(k)
+        if (k > HANDOFF_AT) {
           handOff()
           if (hint.current) hint.current.dataset.on = 'false'
         }
-        if (hand >= 1) {
-          hand = 1
-          phase = 'done'
-          finish()
-          return
+        if (k >= 1) {
+          stopped = true
+          done.current()
         }
       }
-
-      if (counter.current) {
-        counter.current.textContent = pad(p, 3)
-        counter.current.setAttribute('aria-valuenow', String(Math.round(p)))
-      }
-
-      if (plain) {
-        runway?.clear()
-        return
-      }
-
-      runway!.clear()
-      const view = runway!.draw(dt, { T, p, phase, hand, speedup })
-      instruments(view.u, view.roll)
     }
-
-    /**
-     * The instruments report the same flight the canvas is drawing — the
-     * reference's `instruments()`, writing into the store instead of into its
-     * own DOM, so the real `<Hud>` reads it.
-     */
-    const instruments = (u: number, roll: number) => {
-      const airborne = phase === 'hand' || phase === 'done'
-      const speed = airborne ? Math.min(V_LIFTOFF, V_LIFTOFF * Math.pow(roll, 0.8)) : 0
-      const altitude = airborne ? ALT_HANDOFF * easeOut(sstep(0.52, 1, u)) : 0
-      readout({ speed, altitude })
-
-      if (phase !== 'hand') return
-      if (u > 0.02 && !calls.has('roll')) {
-        calls.add('roll')
-        readout({ phaseLabel: 'ROTATION' })
-      }
-      if (speed >= V1 && !calls.has('v1')) {
-        calls.add('v1')
-        call('V1')
-      }
-      if (speed >= V_ROTATE && !calls.has('vr')) {
-        calls.add('vr')
-        call('ROTATE')
-      }
-      if (u > 0.6 && !calls.has('pc')) {
-        calls.add('pc')
-        call('POSITIVE CLIMB')
-        readout({ phaseLabel: 'CLIMB' })
-      }
-
-      // the real aircraft flies in over the last stretch of the roll
-      const entryFrom = (ROLL_SECONDS - ENTRY_SECONDS) / ROLL_SECONDS
-      setEntry((u - entryFrom) / (1 - entryFrom))
-    }
-
     frame = requestAnimationFrame(tick)
 
     return () => {
+      stopped = true
       cancelAnimationFrame(frame)
-      window.removeEventListener('pointermove', onPointerMove)
+      window.clearTimeout(timer)
       window.removeEventListener('pointerdown', skip)
       window.removeEventListener('keydown', onKey)
-      window.removeEventListener('resize', onResize)
-      document.removeEventListener('visibilitychange', onVisibility)
       delete document.body.dataset.loader
       try {
         history.scrollRestoration = previousRestoration
       } catch {
         // as above: losing the restore mode is not worth failing a teardown
       }
-      // whatever happened, the page must not be left with a dead loader on it
-      if (state.loader.active) endLoader()
     }
   }, [])
 
   return (
-    <div className="loader" ref={root}>
-      <canvas className="loader__canvas" ref={canvas} aria-hidden="true" />
-      <div
-        className="loader__count mono"
-        ref={counter}
-        role="progressbar"
-        aria-label="Loading"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={0}
-      >
-        000
-      </div>
+    <div
+      className="loader"
+      ref={root}
+      role="progressbar"
+      aria-label="Loading"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={0}
+    >
+      <div className="loader__night" ref={night} />
+      <canvas className="loader__dust" ref={canvas} />
+      <svg className="sig" ref={art} viewBox={`0 0 ${signature.width} ${signature.height}`} aria-hidden="true">
+        {strokes.map((d) => (
+          <path key={d} className="sig__glow" d={d} />
+        ))}
+        {strokes.map((d) => (
+          <path key={d} className="sig__ink" d={d} />
+        ))}
+        <circle className="sig__tip" r="2.4" opacity="0" />
+      </svg>
       <div className="loader__hint" ref={hint} data-on="false" aria-hidden="true">
         Click or press any key to skip
       </div>

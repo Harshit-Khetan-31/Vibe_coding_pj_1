@@ -9,6 +9,7 @@ import {
   Euler,
   Group,
   MathUtils,
+  Matrix4,
   Mesh,
   Quaternion,
   Vector3,
@@ -24,6 +25,7 @@ import { reportBox } from './planeBox'
 import { Livery } from './Livery'
 import { Propeller } from './Propeller'
 import { clamp, noise, snapSpring, spring, stepSpring, type Gate, gate, stepGate } from './spring'
+import { RUNWAY_DROP, RUNWAY_SIZE, takeoffPose } from './takeoff'
 import {
   ACCEL_TAU,
   AILERON_GAIN,
@@ -137,6 +139,8 @@ type Normalized = {
   span: number
   /** distance from the centre to the nose, model units */
   noseOffset: number
+  /** from the centre down to the wheels */
+  wheels: number
   /** distance from the centre to the tail */
   tailOffset: number
   /** height of the wingtips, so the nav lights sit on the wing and not beside it */
@@ -221,22 +225,21 @@ function forEachVertex(mesh: Mesh, fn: (v: Vector3, i: number) => void) {
   }
 }
 
-/* ---- the arrival ---------------------------------------------------------
+/* ---- the opening -----------------------------------------------------------
  *
- * The loader's takeoff ends with the real aircraft flying into the frame. It
- * starts below and behind the camera with its nose away — the pose you would be
- * left in having just watched it leave the runway over your head — and blends
- * onto the ordinary Intro pose across `state.entry`.
- *
- * What is blended is the *target*, never the spring: the springs keep chasing
- * as they do for everything else, which is why the arrival cannot snap however
- * fast the loader was skipped through.
+ * Before the page begins the aircraft is flown by the loader: off the runway
+ * (`takeoff.ts`) or along the signature. Then it comes down from above the frame
+ * into its place beside the Intro, across `state.entry`. What the arrival blends
+ * is the *target*, never the spring, so it cannot snap however fast it is skipped.
  */
 
-/** How far below the frame the aircraft starts, in half-viewports. */
-const ENTRY_BELOW = 2.4
-/** And the bank it is still holding off the runway. */
-const ENTRY_BANK = 0.2
+/** How far above the frame it starts, in half-viewports, and how much further off. */
+const ENTRY_ABOVE = 1.75
+const ENTRY_BEYOND = 7
+/** And the bank it is holding on the way down. */
+const ENTRY_BANK = 0.24
+/** Its size while it is the nib of the pen. */
+const WRITING_SIZE = 0.13
 
 /**
  * Centre the model on its own bounding box and point it down −Z, so the rest of
@@ -297,6 +300,7 @@ function normalize(source: Object3D): Normalized {
     object,
     span,
     noseOffset: size.z / 2,
+    wheels: size.y / 2,
     tailOffset: size.z / 2,
     wingY,
     wingZ,
@@ -309,6 +313,24 @@ function normalize(source: Object3D): Normalized {
 const TWO_PI = Math.PI * 2
 /** The key never comes from below, even once the sun has: that is moonlight. */
 const KEY_FLOOR = 0.3
+
+/**
+ * The key light rides with the aircraft so a small, sharp shadow map is always
+ * wrapped round it; its colour and direction are the sun's.
+ */
+function aimKey(light: DirectionalLight, at: Vector3) {
+  light.position.copy(today.sunDir)
+  light.position.y = Math.max(light.position.y, KEY_FLOOR)
+  light.position.normalize().multiplyScalar(KEY_DISTANCE).add(at)
+  light.color.copy(today.key)
+  light.intensity = today.keyIntensity
+  light.target.position.copy(at)
+  light.target.updateMatrixWorld()
+}
+
+/** Wingspan, world units, that `RUNWAY_SIZE` is a share of: the same on every screen. */
+const SPAN_ON_RUNWAY = 8
+const towardViewer = new Vector3(0, 0, 1)
 
 /**
  * The representative of `target` nearest the current angle. Keeping the heading
@@ -476,9 +498,8 @@ export function Plane() {
     z: spring(-PLANE_DEPTH),
     roll: spring(0),
     pitch: spring(0),
-    // an arrival starts nose-away; everything else starts facing the viewer
-    heading: spring(state.entry < 1 ? HEADING_AWAY : HEADING_AT_CAMERA),
-    lead: spring(state.entry < 1 ? HEADING_AWAY : HEADING_AT_CAMERA),
+    heading: spring(HEADING_AT_CAMERA),
+    lead: spring(HEADING_AT_CAMERA),
     size: spring(1),
     aileron: spring(0),
     elevator: spring(0),
@@ -493,13 +514,16 @@ export function Plane() {
    */
   const scroll = useRef<Gate>(gate(1))
   const settled = useRef(false)
+  const back = useRef(new Vector3())
+  const right = useRef(new Vector3())
+  const basis = useRef(new Matrix4())
   /** sideways speed last frame and the acceleration read off it, half-viewports */
   const slide = useRef({ speed: 0, push: 0 })
   const scale = useRef(1)
   const euler = useRef(new Euler(0, 0, 0, 'YXZ'))
 
   /** Shared with the propeller, which needs to know about the fly-through. */
-  const finale = useRef({ boost: 0, grow: 1 })
+  const finale = useRef({ boost: 0, grow: 1, power: 0 })
 
   // size, not camera.aspect: a resize updates this before the camera, and the
   // zone and the scale both have to move in the same frame or the aircraft
@@ -522,6 +546,38 @@ export function Plane() {
     /* viewport, in world units at the aircraft's depth --------------------- */
     const halfH = Math.tan(MathUtils.degToRad(FOV) / 2) * PLANE_DEPTH
     const halfW = halfH * (size.width / Math.max(size.height, 1))
+
+    /* the opening ----------------------------------------------------------- */
+    const opening = state.opening
+    if (opening.stage !== 'none') {
+      const full = ((size.width <= MOBILE_MAX_WIDTH ? SPAN_FRACTION_MOBILE : SPAN_FRACTION_DESKTOP) * halfW * 2) / model.span
+      // on a phone that share of the width is a much smaller aircraft
+      const k = opening.stage === 'write' ? WRITING_SIZE * (size.width <= MOBILE_MAX_WIDTH ? 0.9 : 1) : (RUNWAY_SIZE * SPAN_ON_RUNWAY) / (full * model.span)
+      scaler.current?.scale.setScalar(full * k)
+      if (opening.stage === 'write') {
+        group.position.set(opening.x * halfW, opening.y * halfH, -PLANE_DEPTH)
+        // seen from straight above, nose along the line it is drawing
+        back.current.set(-opening.dx, -opening.dy, 0).normalize()
+        right.current.crossVectors(towardViewer, back.current)
+        group.quaternion.setFromRotationMatrix(basis.current.makeBasis(right.current, towardViewer, back.current))
+      } else {
+        const pose = takeoffPose(opening.t)
+        const shake = noise(t * 21, 4.4) * pose.rumble
+        group.position.set(0, RUNWAY_DROP + pose.height + model.wheels * full * k + shake, pose.z)
+        group.rotation.set(pose.pitch, HEADING_AWAY, pose.roll + shake * 0.6, 'YXZ')
+      }
+      group.visible = true
+      poseParts(parts, 0, opening.stage === 'write' ? 0 : -0.25 * takeoffPose(opening.t).pitch, 0, opening.stage === 'write' ? 0 : 1)
+      if (landing.current) landing.current.opacity = 0
+      if (key.current) aimKey(key.current, group.position)
+      finale.current.boost = 0
+      finale.current.grow = 1
+      finale.current.power = 0.25 + 0.75 * clamp(opening.t * 4, 0, 1)
+      // whatever comes next starts from its own pose, not from this one
+      settled.current = false
+      return
+    }
+    finale.current.power = 0
 
     /* scale: wingspan as a fixed fraction of viewport width ---------------- */
     const mobile = size.width <= MOBILE_MAX_WIDTH
@@ -568,16 +624,15 @@ export function Plane() {
     /* the arrival ----------------------------------------------------------- */
     const entry = smoothstep01(state.entry)
     if (entry < 1) {
-      targetY = targetY + (-halfH * ENTRY_BELOW - targetY) * (1 - entry)
-      targetZ = targetZ + (FINALE_PASS_Z - targetZ) * (1 - entry)
+      targetY += (halfH * ENTRY_ABOVE - targetY) * (1 - entry)
+      targetZ -= ENTRY_BEYOND * (1 - entry)
     }
 
     if (!settled.current) {
       snapSpring(s.x, targetX)
       snapSpring(s.y, targetY)
-      // the arrival starts behind the camera, which is nowhere near the depth
-      // the spring was built at, so the first frame has to start from the pose
-      // rather than fly to it
+      // the arrival starts out of sight, so the first frame has to start from
+      // the pose rather than fly to it
       snapSpring(s.z, targetZ)
       settled.current = true
     }
@@ -634,11 +689,6 @@ export function Plane() {
     // the aircraft is receding, so it has to be pointing away instead
     const finaleHeading = nearestAngle(psi, direction > 0 ? HEADING_AT_CAMERA : HEADING_AWAY)
     headingTarget += (finaleHeading - headingTarget) * turning
-    // climbing away from the viewer, so the nose is pointing away
-    if (entry < 1) {
-      const outbound = nearestAngle(psi, HEADING_AWAY)
-      headingTarget += (outbound - headingTarget) * (1 - entry)
-    }
     // `lead` winds with the heading, so the two can never disagree by a turn
     const lead = stepSpring(s.lead, headingTarget, OMEGA_HEADING_LEAD, dt)
     const heading = stepSpring(s.heading, lead, OMEGA_HEADING, dt)
@@ -700,17 +750,7 @@ export function Plane() {
       landing.current.opacity = extended * Math.pow(facing, 6) * 0.9
     }
 
-    // the key light rides with the aircraft so a small, sharp shadow map is
-    // always wrapped round it; its colour and direction are the sun's
-    if (key.current) {
-      key.current.position.copy(today.sunDir)
-      key.current.position.y = Math.max(key.current.position.y, KEY_FLOOR)
-      key.current.position.normalize().multiplyScalar(KEY_DISTANCE).add(group.position)
-      key.current.color.copy(today.key)
-      key.current.intensity = today.keyIntensity
-      key.current.target.position.copy(group.position)
-      key.current.target.updateMatrixWorld()
-    }
+    if (key.current) aimKey(key.current, group.position)
 
     /* what the propeller needs to know -------------------------------------- */
     finale.current.boost = turning

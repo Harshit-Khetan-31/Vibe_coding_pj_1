@@ -22,8 +22,10 @@ import {
 import { getTrack, isReducedMotion, state } from '../flight/store'
 import { sampleDay, today } from './daycycle'
 import { FOV, MOBILE_MAX_WIDTH } from './config'
+import { RUNWAY_DROP, rollDistance, takeoffSpeed } from './takeoff'
 import { cloudNoise } from './noise3d'
-import { CLOUDS, COMPOSITE, FULLSCREEN, LAMP_FRAGMENT, LAMP_VERTEX, RAIN } from './shaders'
+import { warmWith } from './warm'
+import { CLOUDS, COMPOSITE, FULLSCREEN, LAMP_FRAGMENT, LAMP_VERTEX, RAIN, TARMAC_FRAGMENT, TARMAC_VERTEX } from './shaders'
 
 /**
  * The sky, in two passes.
@@ -54,6 +56,7 @@ const JUDGE_OVER = 2
 const CRUISE = 0.55
 const SCROLL_PUSH = 9
 const DRIFT_PUSH = 0.9
+const TAKEOFF_PUSH = 4
 
 const FLASH_EVERY = 6.5
 
@@ -70,7 +73,7 @@ function flashAt(t: number): number {
 export function Daylight() {
   const bounce = useRef<HemisphereLight>(null)
   useFrame(({ scene }) => {
-    sampleDay(getTrack()?.dayAt(state.progress) ?? 0)
+    sampleDay(getTrack()?.dayAt(state.progress) ?? 0, state.opening.night)
     scene.environmentIntensity = today.reflections
     if (!bounce.current) return
     bounce.current.color.copy(today.bounceSky)
@@ -157,6 +160,7 @@ export function Sky() {
     return { noise, target, clouds, composite, wet, quad, scene, camera: new OrthographicCamera() }
   }, [])
 
+  useEffect(() => warmWith(pass), [pass])
   useEffect(
     () => () => {
       pass.noise.dispose()
@@ -213,9 +217,10 @@ export function Sky() {
 
     // the uniforms the two materials share are the same objects, so once is enough
     const u = clouds.uniforms
-    u.uOffset.value.z -= (CRUISE + state.velocity * SCROLL_PUSH) * dt
+    u.uOffset.value.z -= (CRUISE + state.velocity * SCROLL_PUSH + takeoffSpeed() * TAKEOFF_PUSH) * dt
     u.uOffset.value.x += state.driftX * DRIFT_PUSH * dt
-    u.uCover.value = today.cover
+    // a clear night to take off in: the cloud comes back with the dawn
+    u.uCover.value = today.cover * (1 - 0.85 * MathUtils.smoothstep(state.opening.night, 0.5, 1))
     u.uFlash.value = isReducedMotion() ? 0 : today.rain * flashAt(t) * 0.55
 
     const c = composite.uniforms
@@ -246,9 +251,9 @@ export function Sky() {
 const LAMP_SPACING = 6
 const ROWS = 52
 const HALF_WIDTH = 1.7
+const TARMAC_HALF = 1.95
 /** Lined up on the gap between CONTACT's two columns, as if on final approach. */
 const RUNWAY_YAW = -0.05
-const RUNWAY_DROP = -2.5
 
 function runwayGeometry(): BufferGeometry {
   const position: number[] = []
@@ -293,6 +298,7 @@ export function RunwayLights() {
           uOn: { value: 0 },
           uScale: { value: 900 },
           uFlow: { value: 0 },
+          uNear: { value: 7 },
           uSpacing: { value: LAMP_SPACING },
         },
       }),
@@ -306,6 +312,31 @@ export function RunwayLights() {
     [geometry, material],
   )
 
+  const surface = useRef<Mesh>(null)
+  const tarmac = useMemo(() => {
+    const plane = new PlaneGeometry(TARMAC_HALF * 2, 320)
+    plane.rotateX(-Math.PI / 2)
+    plane.translate(0, -0.02, -158)
+    return {
+      geometry: plane,
+      material: new ShaderMaterial({
+        vertexShader: TARMAC_VERTEX,
+        fragmentShader: TARMAC_FRAGMENT,
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+        uniforms: { uOn: { value: 0 }, uFlow: { value: 0 }, uHalf: { value: TARMAC_HALF } },
+      }),
+    }
+  }, [])
+  useEffect(
+    () => () => {
+      tarmac.geometry.dispose()
+      tarmac.material.dispose()
+    },
+    [tarmac],
+  )
+
   useFrame(({ size, viewport }) => {
     const live = points.current
     if (!live) return
@@ -314,18 +345,41 @@ export function RunwayLights() {
     live.visible = on > 0.01
     const u = (live.material as ShaderMaterial).uniforms
     u.uOn.value = on
-    u.uFlow.value = state.progress * 260
+    const { stage, t } = state.opening
+    // straight ahead for the takeoff, lined up between the columns on CONTACT
+    const rolling = stage === 'runway'
+    live.rotation.y = rolling ? 0 : RUNWAY_YAW
+    u.uNear.value = rolling ? 2.2 : 7
+    if (surface.current) {
+      const ground = (surface.current.material as ShaderMaterial).uniforms
+      surface.current.visible = rolling
+      // it stays behind as the night does
+      ground.uOn.value = MathUtils.smoothstep(state.opening.night, 0.6, 1)
+      ground.uFlow.value = rollDistance(t)
+    }
+    u.uFlow.value = state.progress * 260 + rollDistance(t)
     u.uScale.value = (size.height * viewport.dpr) / (2 * Math.tan(MathUtils.degToRad(FOV) / 2))
   })
 
   return (
-    <points
-      ref={points}
-      geometry={geometry}
-      material={material}
-      position={[0, RUNWAY_DROP, -3]}
-      rotation={[0, RUNWAY_YAW, 0]}
-      frustumCulled={false}
-    />
+    <>
+      <mesh
+        ref={surface}
+        geometry={tarmac.geometry}
+        material={tarmac.material}
+        position={[0, RUNWAY_DROP, 0]}
+        renderOrder={-900}
+        visible={false}
+        frustumCulled={false}
+      />
+      <points
+        ref={points}
+        geometry={geometry}
+        material={material}
+        position={[0, RUNWAY_DROP, -3]}
+        rotation={[0, RUNWAY_YAW, 0]}
+        frustumCulled={false}
+      />
+    </>
   )
 }

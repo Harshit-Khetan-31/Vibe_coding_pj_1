@@ -1,4 +1,5 @@
-import { HEADING_OFFSET, RUNWAY_HEADING } from './profile'
+import { COMPARING } from '../components/loader/style'
+import { HEADING_OFFSET } from './profile'
 import type { Track } from './track'
 
 /**
@@ -49,19 +50,15 @@ export type FlightState = {
    */
   driftX: number
 
-  /**
-   * The takeoff loader, while it is on screen. It is a second, shorter flight
-   * that happens before the scrollable one, so the instruments cannot read it
-   * off `progress` — the loader writes what it is flying here instead, and the
-   * HUD prefers these values for as long as `active` is true.
-   */
-  loader: LoaderState
+  /** true while the opening is on screen and the page is locked */
+  loader: { active: boolean }
+
+  /** The opening's takeoff, flown by the real aircraft before the page begins. */
+  opening: Opening
 
   /**
-   * The aircraft's arrival, 0 → 1 across the last stretch of the takeoff. The
-   * 3D layer blends its pose from "below and behind the camera, climbing away"
-   * to the ordinary Intro pose across it. 1 means the entry is over, which is
-   * also what it reads when there was never a loader at all.
+   * The aircraft's arrival, 0 → 1: from above the frame down to its place beside
+   * the Intro. 1 means it is over, or that there was never an opening at all.
    */
   entry: number
 
@@ -71,15 +68,18 @@ export type FlightState = {
   rolls: number
 }
 
-export type LoaderState = {
-  active: boolean
-  /** feet, knots and degrees, exactly as the instruments will print them */
-  altitude: number
-  speed: number
-  heading: number
-  phaseLabel: string
-  /** the radio call, without the leading marker the HUD adds */
-  callout: string
+export type Opening = {
+  /** on the runway, flying the signature, or not in the opening at all */
+  stage: 'none' | 'runway' | 'write'
+  /** 0–1 through the ground roll and the climb out */
+  t: number
+  /** 1 is the night the site ends on, 0 whatever the scroll says */
+  night: number
+  /** where it is on screen (−1 … 1, y up) and which way it is going, while writing */
+  x: number
+  y: number
+  dx: number
+  dy: number
 }
 
 type Listener = () => void
@@ -110,14 +110,8 @@ export const state: FlightState = {
   pointerX: 0,
   pointerY: 0,
   driftX: 0,
-  loader: {
-    active: false,
-    altitude: 0,
-    speed: 0,
-    heading: RUNWAY_HEADING,
-    phaseLabel: 'ON BLOCKS',
-    callout: 'RWY 11',
-  },
+  loader: { active: false },
+  opening: { stage: 'none', t: 0, night: 0, x: -2, y: 0, dx: 1, dy: 0 },
   entry: 1,
   recede: 0,
   rolls: 0,
@@ -253,7 +247,7 @@ export function loaderShouldPlay(): boolean {
   if (!loaderDecided) {
     loaderDecided = true
     try {
-      loaderPlays = sessionStorage.getItem(LOADER_SEEN_KEY) !== '1'
+      loaderPlays = COMPARING || sessionStorage.getItem(LOADER_SEEN_KEY) !== '1'
     } catch {
       loaderPlays = true
     }
@@ -314,11 +308,6 @@ export function getLoaderVersion(): number {
 
 export function isLoaderActive(): boolean {
   return state.loader.active
-}
-
-/** Per-frame readout from the loader's own rAF loop. Never through React. */
-export function setLoaderReadout(next: Partial<Omit<LoaderState, 'active'>>) {
-  Object.assign(state.loader, next)
 }
 
 /** How far through the arrival the aircraft is, 0 → 1. */

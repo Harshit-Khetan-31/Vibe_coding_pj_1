@@ -277,12 +277,12 @@ Reference sites and ideas are in `references/REFERENCES.md`. In this order:
    `lab/logos.html` (development only).
    **Plane movement, done.** The path is steered around the text (`src/flight/route.ts`); this replaces
    the serpentine of Phase 2C.
-2. **Loading page.** Dark runway with the real 3D plane, seen from behind; it takes off out of the top
-   of the screen, night turns to dawn, and it comes in from the top onto the home page. Skippable,
-   once per visit, plain fade for reduced motion or no WebGL.
-3. **Signature.** On the loading page. Reference: vadimcarazan.com (signature and image animation; it
-   must look good). Open choice: drawn like a pen, or formed from glowing particles as on Autopilot
-   (suggested). Needs a photo of a stylised signature on white paper; do not commit the photo.
+2. **Loading page, waiting for a choice.** Three working versions: `?loader=sign`, `?loader=trail`,
+   `?loader=particles` (development only). After the choice, delete the other two, `LoaderSwitch.tsx`
+   and `style.ts`.
+3. **Signature, waiting for approval.** Traced from the photo into `src/content/signature.private.ts`
+   (git-ignored, development only). The live site writes no signature until Harshit confirms it is not
+   the one used on official papers; then move the strokes into `src/content/signature.ts`.
 4. **Connected sections** (Autopilot): text and projects move with the sky so each section flows into
    the next. **Particle / image effect** for a photo of Harshit in About.
 5. **Proof:** project screenshots or clips, role, tech, links, resume PDF, LinkedIn and Instagram.

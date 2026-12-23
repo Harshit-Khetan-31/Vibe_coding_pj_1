@@ -192,7 +192,7 @@ export const RAIN = /* glsl */ `
 export const LAMP_VERTEX = /* glsl */ `
   attribute vec3 lamp;
   attribute float size;
-  uniform float uScale, uFlow, uSpacing;
+  uniform float uScale, uFlow, uSpacing, uNear;
   varying vec3 vLamp;
   varying float vFade;
   void main() {
@@ -200,9 +200,40 @@ export const LAMP_VERTEX = /* glsl */ `
     vec3 p = position;
     p.z += mod(uFlow, uSpacing);
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    vFade = smoothstep(7.0, 20.0, -mv.z) * exp(mv.z * 0.0045);
+    vFade = smoothstep(uNear, uNear * 2.8, -mv.z) * exp(mv.z * 0.0045);
     gl_PointSize = clamp(size * uScale / -mv.z, 1.6, 64.0);
     gl_Position = projectionMatrix * mv;
+  }
+`
+
+/** The tarmac under the lights: dark, a little worn, with a dashed centre line. */
+export const TARMAC_VERTEX = /* glsl */ `
+  varying vec2 vAt;
+  varying float vDepth;
+  void main() {
+    vAt = position.xz;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vDepth = -mv.z;
+    gl_Position = projectionMatrix * mv;
+  }
+`
+
+export const TARMAC_FRAGMENT = /* glsl */ `
+  precision mediump float;
+  uniform float uOn, uFlow, uHalf;
+  varying vec2 vAt;
+  varying float vDepth;
+  void main() {
+    float across = abs(vAt.x) / uHalf;
+    float along = vAt.y - uFlow;
+    float edge = 1.0 - smoothstep(0.96, 1.0, across);
+    vec3 c = mix(vec3(0.030, 0.034, 0.052), vec3(0.046, 0.050, 0.072), 0.5 + 0.5 * sin(along * 0.9) * sin(along * 0.23));
+    // tyre marks either side of the middle
+    c *= 1.0 - 0.35 * smoothstep(0.12, 0.0, abs(across - 0.2));
+    float dash = step(0.5, fract(along / 6.0)) * (1.0 - smoothstep(0.014, 0.022, across));
+    float side = smoothstep(0.012, 0.004, abs(across - 0.9));
+    c += vec3(0.42, 0.42, 0.40) * max(dash, side * 0.7);
+    gl_FragColor = vec4(c, edge * uOn * exp(-vDepth * 0.012));
   }
 `
 

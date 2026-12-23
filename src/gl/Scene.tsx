@@ -1,11 +1,12 @@
-import { Suspense, useEffect, useRef } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Environment, Preload, useProgress } from '@react-three/drei'
+import { Environment, useProgress } from '@react-three/drei'
 import { ACESFilmicToneMapping, BackSide } from 'three'
 import { failLoader, setLoadPart } from '../flight/store'
 import { Plane } from './Plane'
 import { Daylight, RunwayLights, Sky } from './Sky'
 import { CAMERA_Z, FOV } from './config'
+import { warm } from './warm'
 
 /**
  * The world. One canvas, fixed behind the DOM, never interactive.
@@ -77,20 +78,25 @@ function LoadProgress() {
 }
 
 /**
- * Ready means drawn, not mounted. Compiling the shaders up front moves the
- * first-frame hitch to where it cannot be seen, and two rendered frames past
- * that is the earliest moment the world is genuinely on screen rather than
- * merely about to be.
+ * Ready means drawn, not mounted. The canvas stands still while the shaders are
+ * compiled off to the side, and two rendered frames past that is the earliest
+ * moment the world is genuinely on screen.
  */
-function WorldReady() {
+function WorldReady({ onWarm }: { onWarm: () => void }) {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
   const frames = useRef(0)
 
   useEffect(() => {
-    gl.compile(scene, camera)
-  }, [gl, scene, camera])
+    let live = true
+    const start = () => live && onWarm()
+    // a driver that refuses is no reason to wait: drawing will compile them
+    warm(gl, scene, camera).then(start, start)
+    return () => {
+      live = false
+    }
+  }, [gl, scene, camera, onWarm])
 
   useFrame(() => {
     if (frames.current > 2) return
@@ -102,11 +108,13 @@ function WorldReady() {
 }
 
 export default function Scene({ frameloop }: { frameloop: 'always' | 'never' }) {
+  const [warmed, setWarmed] = useState(false)
+  const onWarm = useCallback(() => setWarmed(true), [])
   return (
     <>
       <LoadProgress />
       <Canvas
-        frameloop={frameloop}
+        frameloop={warmed ? frameloop : 'never'}
         dpr={[1, 1.5]}
         gl={{
           antialias: true,
@@ -125,8 +133,7 @@ export default function Scene({ frameloop }: { frameloop: 'always' | 'never' }) 
         <Suspense fallback={null}>
           <Reflections />
           <Plane />
-          <Preload all />
-          <WorldReady />
+          <WorldReady onWarm={onWarm} />
         </Suspense>
       </Canvas>
     </>
