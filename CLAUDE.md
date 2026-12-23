@@ -107,11 +107,13 @@ The flight (current):
   smallest gap between them. It should stay positive on desktop at ordinary scroll speeds.
 - **Section reveal.** Line-mask + fade, triggered by the store when the aircraft passes the section.
   Sticky. Nav clicks reveal instantly (`revealSection`); reduced motion reveals with no transition.
-- **The opening.** `components/loader/Loader.tsx` writes the signature (`content/signature.ts`) while the
-  world loads, then the real aircraft takes off from the night runway (`gl/takeoff.ts`, `state.opening`) and
-  comes down from above onto the Intro (`state.entry`). Skippable, once per visit, a plain fade under reduced
-  motion. Three versions are being compared in development with `?loader=sign|trail|particles`.
-- **Nothing draws until its shaders are compiled** (`gl/warm.ts`), or the signature freezes mid-stroke.
+- **The opening.** `components/loader/Loader.tsx`: while the world loads, stars gather into Harshit's portrait
+  (`loader/portrait.ts`, plain WebGL so it needs no three.js; photo in `content/portrait.ts`, a cut-out with
+  a transparent background), a wave of light turns the dots into the photo, and they come apart and land as
+  the runway's lights. Then the real aircraft takes off (`gl/takeoff.ts`, `state.opening`) and comes down
+  from above onto the Intro (`state.entry`). Skippable, once per visit (`?loader` replays it in
+  development), the still photo and a fade under reduced motion.
+- **Nothing draws until its shaders are compiled** (`gl/warm.ts`), or the portrait freezes while it forms.
   `gl/WorldBoundary.tsx` keeps the page alive on the painted sky if the model or WebGL fails.
 - **Finale.** The last ~15% of the scroll: the aircraft centres horizontally and vertically, turns
   nose-on, and flies through the camera with its propeller disc filling the frame, clearing the

@@ -277,12 +277,10 @@ Reference sites and ideas are in `references/REFERENCES.md`. In this order:
    `lab/logos.html` (development only).
    **Plane movement, done.** The path is steered around the text (`src/flight/route.ts`); this replaces
    the serpentine of Phase 2C.
-2. **Loading page, waiting for a choice.** Three working versions: `?loader=sign`, `?loader=trail`,
-   `?loader=particles` (development only). After the choice, delete the other two, `LoaderSwitch.tsx`
-   and `style.ts`.
-3. **Signature, waiting for approval.** Traced from the photo into `src/content/signature.private.ts`
-   (git-ignored, development only). The live site writes no signature until Harshit confirms it is not
-   the one used on official papers; then move the strokes into `src/content/signature.ts`.
+2. **Loading page, waiting for the photo.** The portrait made of dots (`src/components/loader/portrait.ts`)
+   works with a stone bust, `lab/portrait-stand-in.webp`, in development only. Cut the background out of
+   Harshit's photo, save it in `public/media/`, set `src` in `src/content/portrait.ts`, delete the bust.
+3. **Signature, dropped.** Harshit did not like it.
 4. **Connected sections** (Autopilot): text and projects move with the sky so each section flows into
    the next. **Particle / image effect** for a photo of Harshit in About.
 5. **Proof:** project screenshots or clips, role, tech, links, resume PDF, LinkedIn and Instagram.

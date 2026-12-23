@@ -9,7 +9,6 @@ import {
   Euler,
   Group,
   MathUtils,
-  Matrix4,
   Mesh,
   Quaternion,
   Vector3,
@@ -227,8 +226,8 @@ function forEachVertex(mesh: Mesh, fn: (v: Vector3, i: number) => void) {
 
 /* ---- the opening -----------------------------------------------------------
  *
- * Before the page begins the aircraft is flown by the loader: off the runway
- * (`takeoff.ts`) or along the signature. Then it comes down from above the frame
+ * Before the page begins the aircraft is flown by the loader, off the runway
+ * (`takeoff.ts`). Then it comes down from above the frame
  * into its place beside the Intro, across `state.entry`. What the arrival blends
  * is the *target*, never the spring, so it cannot snap however fast it is skipped.
  */
@@ -238,8 +237,6 @@ const ENTRY_ABOVE = 1.75
 const ENTRY_BEYOND = 7
 /** And the bank it is holding on the way down. */
 const ENTRY_BANK = 0.24
-/** Its size while it is the nib of the pen. */
-const WRITING_SIZE = 0.13
 
 /**
  * Centre the model on its own bounding box and point it down −Z, so the rest of
@@ -330,7 +327,6 @@ function aimKey(light: DirectionalLight, at: Vector3) {
 
 /** Wingspan, world units, that `RUNWAY_SIZE` is a share of: the same on every screen. */
 const SPAN_ON_RUNWAY = 8
-const towardViewer = new Vector3(0, 0, 1)
 
 /**
  * The representative of `target` nearest the current angle. Keeping the heading
@@ -514,9 +510,6 @@ export function Plane() {
    */
   const scroll = useRef<Gate>(gate(1))
   const settled = useRef(false)
-  const back = useRef(new Vector3())
-  const right = useRef(new Vector3())
-  const basis = useRef(new Matrix4())
   /** sideways speed last frame and the acceleration read off it, half-viewports */
   const slide = useRef({ speed: 0, push: 0 })
   const scale = useRef(1)
@@ -552,22 +545,14 @@ export function Plane() {
     if (opening.stage !== 'none') {
       const full = ((size.width <= MOBILE_MAX_WIDTH ? SPAN_FRACTION_MOBILE : SPAN_FRACTION_DESKTOP) * halfW * 2) / model.span
       // on a phone that share of the width is a much smaller aircraft
-      const k = opening.stage === 'write' ? WRITING_SIZE * (size.width <= MOBILE_MAX_WIDTH ? 0.9 : 1) : (RUNWAY_SIZE * SPAN_ON_RUNWAY) / (full * model.span)
+      const k = (RUNWAY_SIZE * SPAN_ON_RUNWAY) / (full * model.span)
       scaler.current?.scale.setScalar(full * k)
-      if (opening.stage === 'write') {
-        group.position.set(opening.x * halfW, opening.y * halfH, -PLANE_DEPTH)
-        // seen from straight above, nose along the line it is drawing
-        back.current.set(-opening.dx, -opening.dy, 0).normalize()
-        right.current.crossVectors(towardViewer, back.current)
-        group.quaternion.setFromRotationMatrix(basis.current.makeBasis(right.current, towardViewer, back.current))
-      } else {
-        const pose = takeoffPose(opening.t)
-        const shake = noise(t * 21, 4.4) * pose.rumble
-        group.position.set(0, RUNWAY_DROP + pose.height + model.wheels * full * k + shake, pose.z)
-        group.rotation.set(pose.pitch, HEADING_AWAY, pose.roll + shake * 0.6, 'YXZ')
-      }
+      const pose = takeoffPose(opening.t)
+      const shake = noise(t * 21, 4.4) * pose.rumble
+      group.position.set(0, RUNWAY_DROP + pose.height + model.wheels * full * k + shake, pose.z)
+      group.rotation.set(pose.pitch, HEADING_AWAY, pose.roll + shake * 0.6, 'YXZ')
       group.visible = true
-      poseParts(parts, 0, opening.stage === 'write' ? 0 : -0.25 * takeoffPose(opening.t).pitch, 0, opening.stage === 'write' ? 0 : 1)
+      poseParts(parts, 0, -0.25 * pose.pitch, 0, 1)
       if (landing.current) landing.current.opacity = 0
       if (key.current) aimKey(key.current, group.position)
       finale.current.boost = 0

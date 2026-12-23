@@ -5,7 +5,7 @@ import type { Camera, Scene, WebGLRenderer, WebGLRenderTarget } from 'three'
  *
  * Drawing with a program that is not linked yet stops the page until it is, and
  * the clouds alone take a couple of seconds on some drivers, which would freeze
- * the signature halfway through a letter. `compileAsync` hands them to the driver
+ * the portrait halfway through forming. `compileAsync` hands them to the driver
  * and waits without blocking, so the canvas draws nothing until this resolves.
  */
 

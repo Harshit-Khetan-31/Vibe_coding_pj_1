@@ -1,4 +1,3 @@
-import { COMPARING } from '../components/loader/style'
 import { HEADING_OFFSET } from './profile'
 import type { Track } from './track'
 
@@ -69,17 +68,12 @@ export type FlightState = {
 }
 
 export type Opening = {
-  /** on the runway, flying the signature, or not in the opening at all */
-  stage: 'none' | 'runway' | 'write'
+  /** on the runway, or not in the opening at all */
+  stage: 'none' | 'runway'
   /** 0–1 through the ground roll and the climb out */
   t: number
   /** 1 is the night the site ends on, 0 whatever the scroll says */
   night: number
-  /** where it is on screen (−1 … 1, y up) and which way it is going, while writing */
-  x: number
-  y: number
-  dx: number
-  dy: number
 }
 
 type Listener = () => void
@@ -111,7 +105,7 @@ export const state: FlightState = {
   pointerY: 0,
   driftX: 0,
   loader: { active: false },
-  opening: { stage: 'none', t: 0, night: 0, x: -2, y: 0, dx: 1, dy: 0 },
+  opening: { stage: 'none', t: 0, night: 0 },
   entry: 1,
   recede: 0,
   rolls: 0,
@@ -238,6 +232,8 @@ export function setPropellerCoverage(fraction: number) {
  */
 
 const LOADER_SEEN_KEY = 'loader-seen'
+/** `?loader`, development only: play the opening on every visit. */
+const REPLAY = import.meta.env.DEV && new URLSearchParams(window.location.search).has('loader')
 
 let loaderDecided = false
 let loaderPlays = false
@@ -247,7 +243,7 @@ export function loaderShouldPlay(): boolean {
   if (!loaderDecided) {
     loaderDecided = true
     try {
-      loaderPlays = COMPARING || sessionStorage.getItem(LOADER_SEEN_KEY) !== '1'
+      loaderPlays = REPLAY || sessionStorage.getItem(LOADER_SEEN_KEY) !== '1'
     } catch {
       loaderPlays = true
     }

@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
-import { signature } from '../../content/signature'
+import { useEffect, useRef, useState } from 'react'
+import { portrait } from '../../content/portrait'
 import {
   endLoader,
   getLoadParts,
@@ -10,14 +10,13 @@ import {
   state,
 } from '../../flight/store'
 import { hasWebGL } from '../../gl/webgl'
-import { createDust } from './dust'
-import { LOADER_STYLE } from './style'
-import { createPen } from './pen'
+import { createPortrait, type PortraitView } from './portrait'
 import './Loader.css'
 
 /**
- * The opening: a signature at night, a takeoff, and the same aircraft coming
- * down out of the dawn onto the home page.
+ * The opening: stars gather into Harshit's portrait, the portrait comes apart
+ * into the lights of a runway, and the aircraft takes off from it and comes down
+ * out of the dawn onto the home page.
  *
  * One rAF loop on refs; React hears nothing until it is over. The real world is
  * loading underneath the whole time, and the takeoff is flown by the real
@@ -27,37 +26,43 @@ import './Loader.css'
 
 const WEIGHTS = { fonts: 0.1, chunk: 0.25, assets: 0.5, world: 0.15 }
 
-/** The signature is never written faster than this, however fast the load, seconds. */
-const WRITE_SECONDS = 1.9
-/** How the pen spreads itself over a load it cannot see the end of, seconds. */
+/** The portrait never forms faster than this, however fast the load, seconds. */
+const FORM_SECONDS = 2.5
+/** How it spreads itself over a load it cannot see the end of, seconds. */
 const CREEP_SECONDS = 2.4
-/** The aircraft writing it: the pace is the aircraft's, not the network's. */
-const TRAIL_SECONDS = 3.8
-const TRAIL_LEAVE_SECONDS = 0.9
-/** A finished signature is looked at for this long. */
-const HOLD_SECONDS = 0.45
-const ROLL_SECONDS = 2.5
-const ARRIVE_SECONDS = 1.5
+/** The dots are all in place by this much of it, and the photo starts to show at this much. */
+const GATHERED_AT = 0.66
+const DEVELOP_FROM = 0.7
+/** The finished portrait is looked at for this long. */
+const HOLD_SECONDS = 0.7
+/** Coming apart and landing on the runway, and how far into that the aircraft starts to roll. */
+const LAND_SECONDS = 1.35
+const ROLL_FROM = 0.8
+const ROLL_SECONDS = 2.3
+const ARRIVE_SECONDS = 1.4
 /** The page takes over this far into the arrival. */
 const HANDOFF_AT = 0.45
 /** Skipping plays the rest at this rate. */
 const SKIP_RATE = 4
 /** No progress for this long and the page stops waiting for the world. */
 const STALL_SECONDS = 12
+/** A photo later than this is left out. */
+const PHOTO_SECONDS = 4
 
-type Stage = 'load' | 'trail' | 'leave' | 'hold' | 'roll' | 'arrive'
+type Stage = 'load' | 'hold' | 'land' | 'roll' | 'arrive'
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const ramp = (a: number, b: number, v: number) => clamp((v - a) / (b - a))
 const ease = (t: number) => t * t * (3 - 2 * t)
 
-const strokes = signature.strokes
+/** Reduced motion, or nothing to draw with: the photo itself, and a fade. */
+const isPlain = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || !hasWebGL()
 
 export function Loader({ onDone }: { onDone: () => void }) {
   const root = useRef<HTMLDivElement>(null)
   const night = useRef<HTMLDivElement>(null)
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const art = useRef<SVGSVGElement>(null)
+  const picture = useRef<HTMLDivElement>(null)
+  const [plain] = useState(isPlain)
   const hint = useRef<HTMLDivElement>(null)
   const done = useRef(onDone)
   useEffect(() => {
@@ -66,42 +71,23 @@ export function Loader({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     const box = root.current
-    const svg = art.current
-    if (!box || !svg || !night.current) return
+    const host = picture.current
+    if (!box || !host || !night.current) return
     const cover = night.current
-    const plain = window.matchMedia('(prefers-reduced-motion: reduce)').matches || !hasWebGL()
-    const style = plain || !strokes.length ? 'sign' : LOADER_STYLE
 
-    const ink = [...svg.querySelectorAll<SVGPathElement>('.sig__ink')]
-    const glow = [...svg.querySelectorAll<SVGPathElement>('.sig__glow')]
-    const tip = svg.querySelector<SVGCircleElement>('.sig__tip')
-    const pen = ink.length ? createPen(ink) : null
-
-    const write = (u: number) => {
-      if (!pen) return
-      pen.written(u).forEach((done, i) => {
-        for (const path of [ink[i], glow[i]]) {
-          path.style.strokeDasharray = `${pen.lengths[i]} ${pen.lengths[i] + 9}`
-          path.style.strokeDashoffset = `${pen.lengths[i] - done}`
-          // a round cap on a stroke of no length is still a dot
-          path.style.visibility = done > 0.01 ? 'visible' : 'hidden'
-        }
-      })
-      const nib = pen.at(u)
-      tip?.setAttribute('cx', String(nib.x))
-      tip?.setAttribute('cy', String(nib.y))
-      tip?.setAttribute('opacity', u > 0 && u < 1 && nib.down ? '1' : '0')
+    /* ---- the portrait ---------------------------------------------------- */
+    let view: PortraitView | null = null
+    let waiting = !plain && portrait.src !== null
+    if (waiting && portrait.src) {
+      createPortrait(host, portrait.src)
+        .catch(() => null)
+        .then((made) => {
+          // too late, or the page has moved on without it
+          if (stopped || !waiting) return made?.dispose()
+          view = made
+          waiting = false
+        })
     }
-    write(plain ? 1 : 0)
-
-    // measured once a frame at most: reading it for every dot would not be cheap
-    let matrix = svg.getScreenCTM()!
-    const toScreen = (x: number, y: number): [number, number] => {
-      const p = new DOMPoint(x, y).matrixTransform(matrix)
-      return [p.x, p.y]
-    }
-    let dust = style === 'particles' && pen && canvas.current ? createDust(canvas.current, pen, toScreen) : null
-    svg.dataset.hidden = String(style === 'particles')
 
     /* ---- scroll lock ---------------------------------------------------- */
     const previousRestoration = history.scrollRestoration
@@ -160,6 +146,7 @@ export function Loader({ onDone }: { onDone: () => void }) {
     let loaded = 0
     let stalled = 0
     let shown = 0
+    let land = 0
     let uncovered = false
     const go = (next: Stage) => {
       stage = next
@@ -171,22 +158,6 @@ export function Loader({ onDone }: { onDone: () => void }) {
       state.opening.night = 1
       state.opening.t = 0
     }
-
-    /** Put the aircraft on a point of the screen, pointing along its own path. */
-    const flyTo = (x: number, y: number, from: [number, number]) => {
-      const o = state.opening
-      o.x = (x / window.innerWidth) * 2 - 1
-      o.y = 1 - (y / window.innerHeight) * 2
-      const [dx, dy] = [x - from[0], from[1] - y]
-      const length = Math.hypot(dx, dy)
-      if (length > 0.5) {
-        // eased, or the tight loops of handwriting would spin it on the spot
-        o.dx += (dx / length - o.dx) * 0.22
-        o.dy += (dy / length - o.dy) * 0.22
-      }
-      return [x, y] as [number, number]
-    }
-    let at: [number, number] = [0, 0]
 
     const uncover = () => {
       if (uncovered) return
@@ -218,67 +189,52 @@ export function Loader({ onDone }: { onDone: () => void }) {
         box.setAttribute('aria-valuenow', String(Math.round(loaded * 100)))
         if (isLoaderFailed() || stalled > STALL_SECONDS) return cut()
 
-        // the pen follows the load at the pace of a hand. On a slow one it keeps
-        // moving, slower and slower, and saves the end of the name for the end
+        if (waiting && time > PHOTO_SECONDS) waiting = false
+        // it follows the load at its own pace. On a slow one it keeps moving,
+        // slower and slower, and saves the end of the picture for the end
         const reach = loaded >= 0.9999 ? 1 : Math.max(loaded * 0.9, 0.9 * (1 - Math.exp(-time / CREEP_SECONDS)))
-        const pace = 1 / WRITE_SECONDS
-        shown = Math.min(1, shown + raw * (reach === 1 ? pace : Math.min(pace, Math.max(0, reach - shown) * 2.2)))
+        const pace = 1 / FORM_SECONDS
+        if (!waiting) {
+          shown = Math.min(1, shown + raw * (reach === 1 ? pace : Math.min(pace, Math.max(0, reach - shown) * 2.2)))
+        }
         if (plain) {
           if (shown >= 0.999) cut()
           return
         }
-        if (style === 'sign') write(shown)
-        dust?.draw(time, shown, 0, 1)
+        view?.draw({ time, gather: ramp(0, GATHERED_AT, shown), develop: ramp(DEVELOP_FROM, 1, shown), land: 0, fade: 1 })
         if (shown >= 0.999) {
-          write(style === 'trail' ? 0 : 1)
           if (hint.current) hint.current.dataset.on = 'true'
-          uncover()
-          if (style === 'trail') state.opening.stage = 'write'
-          go(style === 'trail' ? 'trail' : 'hold')
+          go(view ? 'hold' : 'land')
         }
         return
       }
 
       const opening = state.opening
-      matrix = svg.getScreenCTM()!
-      if (stage === 'trail' && pen) {
-        const u = clamp(t / TRAIL_SECONDS)
-        // it flies in from the left before the first stroke
-        const inbound = 0.14
-        if (u < inbound) {
-          const k = u / inbound
-          const start = pen.at(0)
-          const [x, y] = toScreen(start.x, start.y)
-          at = flyTo(x - (1 - k) * window.innerWidth * 0.5, y + (1 - k) ** 2 * 160, at)
-        } else {
-          const v = (u - inbound) / (1 - inbound)
-          write(v)
-          const nib = pen.at(v)
-          at = flyTo(...toScreen(nib.x, nib.y), at)
+      if (stage !== 'hold' && view) {
+        land += dt / LAND_SECONDS
+        // the photo goes back to dots as they leave, and the real lights take over from them
+        view.draw({
+          time,
+          gather: 1,
+          develop: 1 - ramp(0, 0.42, land),
+          land: ramp(0.12, 1, land),
+          fade: 1 - ramp(1, 1.35, land),
+        })
+        if (land > 1.35) {
+          view.dispose()
+          view = null
         }
-        if (u >= 1) go('leave')
-      } else if (stage === 'leave') {
-        const k = clamp(t / TRAIL_LEAVE_SECONDS)
-        at = flyTo(at[0] + dt * window.innerWidth * 0.22, at[1] - dt * window.innerHeight * (0.2 + 2.2 * k), at)
-        opening.night = 1 - 0.5 * ease(k)
-        svg.style.opacity = String(1 - ease(ramp(0.35, 1, k)))
-        if (k >= 1) {
-          opening.stage = 'none'
-          go('arrive')
-        }
-      } else if (stage === 'hold') {
-        dust?.draw(time, 1, ease(ramp(HOLD_SECONDS, HOLD_SECONDS + 0.8, t)), 1)
-        if (t > HOLD_SECONDS + (dust ? 0.8 : 0)) go('roll')
+      }
+      if (stage === 'hold') {
+        view?.draw({ time, gather: 1, develop: 1, land: 0, fade: 1 })
+        if (t > HOLD_SECONDS) go('land')
+      } else if (stage === 'land') {
+        uncover()
+        if (t > LAND_SECONDS * ROLL_FROM) go('roll')
       } else if (stage === 'roll') {
         const k = clamp(t / ROLL_SECONDS)
         opening.t = k
         opening.night = 1 - 0.5 * ease(ramp(0.72, 1, k))
-        if (dust) {
-          dust.draw(time, 1, 1, 1 - ramp(0, 0.18, k))
-          if (k > 0.2) dust = null
-        }
-        // it goes as the aircraft climbs through it
-        svg.style.opacity = String(1 - ease(ramp(0.58, 0.86, k)))
         if (k >= 1) {
           opening.stage = 'none'
           go('arrive')
@@ -301,6 +257,7 @@ export function Loader({ onDone }: { onDone: () => void }) {
 
     return () => {
       stopped = true
+      view?.dispose()
       cancelAnimationFrame(frame)
       window.clearTimeout(timer)
       window.removeEventListener('pointerdown', skip)
@@ -312,7 +269,7 @@ export function Loader({ onDone }: { onDone: () => void }) {
         // as above: losing the restore mode is not worth failing a teardown
       }
     }
-  }, [])
+  }, [plain])
 
   return (
     <div
@@ -325,16 +282,9 @@ export function Loader({ onDone }: { onDone: () => void }) {
       aria-valuenow={0}
     >
       <div className="loader__night" ref={night} />
-      <canvas className="loader__dust" ref={canvas} />
-      <svg className="sig" ref={art} viewBox={`0 0 ${signature.width} ${signature.height}`} aria-hidden="true">
-        {strokes.map((d) => (
-          <path key={d} className="sig__glow" d={d} />
-        ))}
-        {strokes.map((d) => (
-          <path key={d} className="sig__ink" d={d} />
-        ))}
-        <circle className="sig__tip" r="2.4" opacity="0" />
-      </svg>
+      <div className="loader__portrait" ref={picture}>
+        {plain && portrait.src && <img src={portrait.src} alt={portrait.alt} />}
+      </div>
       <div className="loader__hint" ref={hint} data-on="false" aria-hidden="true">
         Click or press any key to skip
       </div>

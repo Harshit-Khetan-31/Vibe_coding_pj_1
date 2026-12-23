@@ -10,7 +10,8 @@
 }
 
 .loader__night,
-.loader__dust {
+.loader__portrait,
+.loader__portrait canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -26,40 +27,17 @@
   opacity: 0;
 }
 
-/* ---- the signature ---- */
-
-.sig {
+/* reduced motion or no WebGL: the photo, as it is */
+.loader__portrait img {
   position: absolute;
+  bottom: 0;
   left: 50%;
-  top: 35%;
-  /* written across the whole sky, but never taller than it */
-  width: min(84vw, 110vh);
-  overflow: visible;
-  transform: translate(-50%, -50%);
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* the dots are the signature in that version */
-.sig[data-hidden='true'] :is(path, circle) {
-  opacity: 0;
-}
-
-.sig__ink {
-  stroke: #ffe2b4;
-  stroke-width: 1.9;
-}
-
-/* light around the line, without a filter over half the screen */
-.sig__glow {
-  stroke: rgb(255 176 84 / 0.16);
-  stroke-width: 8;
-}
-
-.sig__tip {
-  fill: #fff;
-  filter: drop-shadow(0 0 7px #ffcb7d) drop-shadow(0 0 16px #ffb054);
+  max-width: 98vw;
+  height: 80vh;
+  object-fit: contain;
+  object-position: bottom;
+  transform: translateX(-50%);
+  mask-image: linear-gradient(#000 70%, transparent);
 }
 
 .loader__hint {
@@ -77,30 +55,6 @@
 
 .loader__hint[data-on='true'] {
   opacity: 0.75;
-}
-
-/* development only */
-.loader-switch {
-  position: fixed;
-  left: 50%;
-  bottom: var(--space-3);
-  z-index: 90;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-1) var(--space-4);
-  width: max-content;
-  max-width: 94vw;
-  padding: var(--space-2) var(--space-4);
-  border-radius: 14px;
-  background: rgb(9 12 34 / 0.9);
-  color: var(--fg-soft);
-  font-size: var(--text-sm);
-  transform: translateX(-50%);
-}
-
-.loader-switch a[aria-current] {
-  color: var(--glow);
 }
 
 /* ---- what the rest of the page does while this is on screen -------------- */

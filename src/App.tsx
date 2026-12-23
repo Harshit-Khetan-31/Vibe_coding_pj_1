@@ -3,7 +3,6 @@ import { sectionIds } from './content/sections'
 import { useActiveSection } from './hooks/useActiveSection'
 import { useLenis } from './hooks/useLenis'
 import { Loader } from './components/loader/Loader'
-import { COMPARING } from './components/loader/style'
 import { Route } from './components/Route'
 import { Header } from './components/Header'
 import { World } from './gl/World'
@@ -19,8 +18,6 @@ const PathDebug =
   import.meta.env.DEV && new URLSearchParams(window.location.search).get('debug') === 'path'
     ? lazy(() => import('./components/PathDebug'))
     : null
-
-const LoaderSwitch = COMPARING ? lazy(() => import('./components/loader/LoaderSwitch')) : null
 
 export default function App() {
   useLenis()
@@ -40,11 +37,6 @@ export default function App() {
       {PathDebug && (
         <Suspense fallback={null}>
           <PathDebug />
-        </Suspense>
-      )}
-      {LoaderSwitch && (
-        <Suspense fallback={null}>
-          <LoaderSwitch />
         </Suspense>
       )}
       <Header active={active} />
