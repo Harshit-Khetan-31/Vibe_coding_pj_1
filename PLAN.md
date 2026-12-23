@@ -266,10 +266,26 @@ Audience: recruiters first. All projects live on the home page (no `/work/:slug`
   (`/#campusmate`). New Achievements section. Contact is the night approach with an arrivals board.
   Headlines are set letter by letter and thin under the cursor.
 
-What is left, in order of how much each adds:
+- **Chrome, done.** Floating header with sky windows; the sidebar is a draggable flight route. The old
+  instruments are gone.
 
-- **F: proof.** Project screenshots or clips, role, tech and links (needs content); a resume; a portrait or
-  film stills in About. Learnings gets hands-on experiments: propeller strobe, wind tunnel, wind-blown type.
-- **G: play.** Take the controls (steer the aircraft, Escape hands it back), optional engine sound (off by
-  default), a cursor that names what it is over, ideas picked from `references/REFERENCES.md`.
-- **H: ship.** Share image and metadata, real-phone test, Vercel.
+## Next (saved 24 Dec 2026)
+
+Reference sites and ideas are in `references/REFERENCES.md`. In this order:
+
+1. **HK mark.** Replace the arrow/plane glyph in the header with an HK monogram (Harshit Khetan) that
+   suits the flight theme: header, favicon, loader, full-screen menu. Show a few options first.
+2. **Loading page.** Dark runway with the real 3D plane, seen from behind; it takes off out of the top
+   of the screen, night turns to dawn, and it comes in from the top onto the home page. Skippable,
+   once per visit, plain fade for reduced motion or no WebGL.
+3. **Signature.** On the loading page. Reference: vadimcarazan.com (signature and image animation; it
+   must look good). Open choice: drawn like a pen, or formed from glowing particles as on Autopilot
+   (suggested). Needs a photo of a stylised signature on white paper; do not commit the photo.
+4. **Connected sections** (Autopilot): text and projects move with the sky so each section flows into
+   the next. **Particle / image effect** for a photo of Harshit in About.
+5. **Proof:** project screenshots or clips, role, tech, links, resume PDF, LinkedIn and Instagram.
+6. **Play:** take the controls, optional engine sound, Learnings experiments.
+7. **Ship:** share image and metadata, real-phone test.
+
+Deploying: Vercel is connected to the GitHub repo. A branch push makes a preview; `main` is production
+(https://vibe-coding-pj-1.vercel.app).
