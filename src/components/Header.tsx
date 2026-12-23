@@ -2,14 +2,13 @@ import { useEffect, useRef } from 'react'
 import { profile } from '../content/profile'
 import {
   isLoaderActive,
-  isReducedMotion,
   revealSection,
   state,
   subscribeFrame,
   subscribeGeometry,
 } from '../flight/store'
 import { useActiveSection } from '../hooks/useActiveSection'
-import { getLenis } from '../hooks/useLenis'
+import { goToContact } from '../flight/travel'
 import './Header.css'
 
 /**
@@ -38,50 +37,10 @@ const NOISE_FLOOR = 0.05
 
 const sectionIds = profile.sections.map((s) => s.id)
 
-/* ---- the CONTACT jump ------------------------------------------------- */
-
-/** Where the headline should come to rest, as a fraction of the viewport. */
-const CONTACT_HEADLINE_TOP = 0.15
-/** Long enough to read as travel to the end of the flight, not a cut. */
-const CONTACT_JUMP_SECONDS = 1.4
-/** Cubic in-out: leaves and arrives slowly, at speed in the middle. */
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
-/** Contact.tsx listens for this and force-completes its reveal. */
-const CONTACT_JUMP_EVENT = 'contact:jump'
-
-/**
- * How far past the top of CONTACT the scroll has to land for the headline to
- * sit `CONTACT_HEADLINE_TOP` down the viewport.
- *
- * `offsetTop` rather than a rect: the headline sits inside `.contact-rise`,
- * which is translated 60px down until the reveal has played, and a rect would
- * fold that transform into the measurement and land the jump 60px short. The
- * chain has to be walked — `.section__inner` is positioned too, so it, not the
- * section, is the headline's offset parent, and a single `offsetTop` would
- * measure from the wrong box and land the jump most of a screen short.
- *
- * The browser clamps the result at the end of the document, which is the point
- * of the scroll runway CONTACT reserves: the jump lands the headline at 15vh
- * whenever there is room below it to do so.
- */
-function contactOffset(section: HTMLElement): number {
-  const heading = section.querySelector<HTMLElement>('.contact__heading')
-  if (!heading) return 0
-  let top = 0
-  let node: HTMLElement | null = heading
-  while (node && node !== section) {
-    top += node.offsetTop
-    node = node.offsetParent as HTMLElement | null
-  }
-  return top - window.innerHeight * CONTACT_HEADLINE_TOP
-}
-
 // Everything except INTRO (the wordmark goes there) and CONTACT (the pill does).
 const links = profile.sections
   .map((s, index) => ({ ...s, index }))
   .filter((s) => s.id !== 'intro' && s.id !== 'contact')
-
-const contact = profile.sections.findIndex((s) => s.id === 'contact')
 
 const signed = (value: number, digits: number, pad: number) => {
   const body = Math.abs(value).toFixed(digits).padStart(pad, '0')
@@ -221,49 +180,8 @@ export function Header() {
 
   const go = (index: number) => () => revealSection(index)
 
-  /**
-   * "Get in touch" is the one link that has somewhere specific to arrive: the
-   * end of the flight, with the headline high in the frame rather than the
-   * section's top edge pinned under the bar. So it is driven rather than left
-   * to the browser's anchor jump — eased over `CONTACT_JUMP_SECONDS`, with the
-   * reveal force-completed, the bar sent away and focus put on the headline so
-   * the keyboard ends up where the eye does.
-   */
-  const goContact = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
-    event.preventDefault()
-
-    const section = document.getElementById('contact')
-    if (!section) return
-
-    revealSection(contact)
-    window.dispatchEvent(new Event(CONTACT_JUMP_EVENT))
-
-    const arrive = () => {
-      forceHide.current?.()
-      // preventScroll: the browser would otherwise scroll the heading into
-      // view its own way and undo the landing we just eased into.
-      document
-        .querySelector<HTMLElement>('#contact .contact__heading')
-        ?.focus({ preventScroll: true })
-    }
-
-    const lenis = getLenis()
-    if (isReducedMotion() || !lenis) {
-      const top = section.getBoundingClientRect().top + window.scrollY + contactOffset(section)
-      window.scrollTo({ top, behavior: 'auto' })
-      arrive()
-      return
-    }
-
-    forceHide.current?.()
-    lenis.scrollTo('#contact', {
-      offset: contactOffset(section),
-      duration: CONTACT_JUMP_SECONDS,
-      easing: easeInOut,
-      onComplete: arrive,
-    })
-  }
+  // the bar sends itself away rather than leaving it to the scroll
+  const goContact = (event: React.MouseEvent) => goToContact(event, () => forceHide.current?.())
 
   return (
     <header className="header" ref={root} data-hidden={isLoaderActive() ? 'true' : 'false'}>

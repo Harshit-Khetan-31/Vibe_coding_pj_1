@@ -1,0 +1,742 @@
+/* Everything around the page: the header options, the sidebar options and the
+   temporary switch between them. One type voice throughout: the body face, in
+   normal case, warm white, with gold for "you are here". */
+
+.top,
+.side {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: 550;
+  color: var(--title);
+  transition: opacity 0.6s ease;
+}
+
+/* the takeoff owns the screen until it hands over */
+body[data-loader='active'] :is(.top, .side) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.top a,
+.side a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.top :focus-visible,
+.side :focus-visible,
+.fullmenu :focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 3px;
+}
+
+.top {
+  position: fixed;
+  top: var(--space-4);
+  z-index: var(--z-header);
+  display: flex;
+  align-items: center;
+}
+
+.mark {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.glyph {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: var(--glow);
+  transform: rotate(45deg);
+  transition: transform var(--dur-base) var(--ease-ui);
+}
+
+.mark:hover .glyph {
+  transform: rotate(45deg) translateY(-4px);
+}
+
+.touch {
+  flex: none;
+  padding: 0.6em 1.15em;
+  border-radius: 999px;
+  background: var(--glow);
+  white-space: nowrap;
+  font-weight: 650;
+  transition: background var(--dur-fast) var(--ease-ui);
+}
+
+.top .touch {
+  color: var(--ink);
+}
+
+.touch:hover {
+  background: var(--title);
+}
+
+.menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: 999px;
+  color: var(--title);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.menu-button__bars {
+  width: 20px;
+  height: 8px;
+  border-block: 2px solid currentColor;
+  transition: height var(--dur-fast) var(--ease-ui);
+}
+
+.menu-button:hover .menu-button__bars {
+  height: 12px;
+}
+
+/* ---- A. glass bar ---- */
+
+.glass {
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px;
+  padding-left: var(--space-6);
+  border-radius: 999px;
+  background: rgb(9 12 34 / 0.66);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.13),
+    0 10px 34px rgb(4 6 22 / 0.35);
+}
+
+.glass__more {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 44rem;
+  margin-left: var(--space-8);
+  overflow: hidden;
+  /* room for the focus ring inside the clip */
+  padding: 4px;
+  transition:
+    max-width 0.65s var(--ease-ui),
+    margin 0.65s var(--ease-ui),
+    opacity 0.3s ease,
+    visibility 0.3s;
+}
+
+.glass nav {
+  position: relative;
+  display: flex;
+}
+
+.glass nav a {
+  position: relative;
+  padding: 0.55em 1em;
+  white-space: nowrap;
+  transition: color 0.25s ease;
+}
+
+.glass nav a[data-lit='true'] {
+  color: var(--ink);
+}
+
+.glass__pill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--glow);
+  opacity: 0;
+  transition:
+    transform 0.5s var(--ease-ui),
+    width 0.5s var(--ease-ui),
+    opacity 0.25s ease;
+}
+
+.glass__pill[data-on='true'] {
+  opacity: 1;
+}
+
+/* the button would be a second gold shape beside the highlight */
+.glass .touch {
+  background: var(--title);
+}
+
+.glass .touch:hover {
+  background: var(--glow);
+}
+
+.glass__here {
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  white-space: nowrap;
+  color: var(--glow);
+  transition:
+    max-width 0.65s var(--ease-ui),
+    margin 0.65s var(--ease-ui),
+    opacity 0.3s ease;
+}
+
+.glass__name {
+  transition: opacity 0.3s ease;
+}
+
+.glass[data-small='true'] .glass__more {
+  max-width: 0;
+  margin-left: 0;
+  padding-inline: 0;
+  opacity: 0;
+}
+
+.glass[data-small='true'] .glass__here {
+  max-width: 12rem;
+  margin-inline: var(--space-4);
+  opacity: 1;
+}
+
+.glass > .menu-button,
+.open > .menu-button {
+  display: none;
+}
+
+/* ---- B. open ---- */
+
+.open {
+  inset-inline: 0;
+  top: 0;
+  gap: var(--space-8);
+  padding: var(--space-4) var(--space-8) var(--space-12);
+  pointer-events: none;
+  transition:
+    opacity 0.4s ease,
+    transform 0.6s var(--ease-ui),
+    visibility 0.4s;
+}
+
+/* a long soft shade, so the links hold over the bright skies */
+.open::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, rgb(9 11 32 / 0.72), rgb(9 11 32 / 0.5) 45%, transparent);
+}
+
+.open > * {
+  pointer-events: auto;
+}
+
+.open[data-away='true']:not(:focus-within) {
+  opacity: 0;
+  transform: translateY(-16px);
+}
+
+.open[data-away='true']:not(:focus-within) > * {
+  pointer-events: none;
+}
+
+.open .mark {
+  margin-right: auto;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 2.125rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.open nav {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.open nav a {
+  display: flex;
+  padding-block: var(--space-2);
+}
+
+.open nav a[aria-current] {
+  color: var(--glow);
+}
+
+.roll {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  line-height: 1.4;
+}
+
+.roll span,
+.roll::after {
+  display: block;
+  transition: transform 0.45s var(--ease-ui) calc(var(--i) * 18ms);
+}
+
+.roll::after {
+  content: attr(data-c);
+  position: absolute;
+  inset: 0;
+  color: var(--glow);
+  transform: translateY(105%);
+}
+
+.open nav a:is(:hover, :focus-visible) .roll span {
+  transform: translateY(-105%);
+}
+
+.open nav a:is(:hover, :focus-visible) .roll::after {
+  transform: none;
+}
+
+/* ---- C. bare, and the full-screen menu ---- */
+
+.bare {
+  inset-inline: var(--space-8);
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.bare > * {
+  pointer-events: auto;
+}
+
+.bare .mark,
+.bare > .menu-button {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: 999px;
+  background: rgb(9 12 34 / 0.62);
+}
+
+.fullmenu {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: var(--space-16) clamp(1.5rem, 8vw, 8rem) var(--space-8);
+  border: 0;
+  overflow: hidden auto;
+  color: var(--title);
+  background: var(--ink);
+  opacity: 0;
+  transition:
+    opacity 0.35s ease,
+    display 0.35s allow-discrete,
+    overlay 0.35s allow-discrete;
+}
+
+.fullmenu[open] {
+  display: flex;
+  align-items: center;
+  opacity: 1;
+}
+
+@starting-style {
+  .fullmenu[open] {
+    opacity: 0;
+  }
+}
+
+.fullmenu__sky {
+  position: fixed;
+  inset: 0;
+  transition: opacity 0.6s ease;
+}
+
+/* the names have to read over the brightest of them */
+.fullmenu__sky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, rgb(9 11 32 / 0.8), rgb(9 11 32 / 0.62) 60%, rgb(9 11 32 / 0.25));
+}
+
+.fullmenu__close {
+  position: fixed;
+  top: var(--space-4);
+  right: var(--space-8);
+  z-index: 1;
+  background: rgb(9 12 34 / 0.62);
+}
+
+.fullmenu ul {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fullmenu a {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, min(9vw, 12.5vh), 7.5rem);
+  font-weight: 800;
+  line-height: 1.02;
+  text-decoration: none;
+  color: var(--title);
+  transition:
+    transform var(--dur-base) var(--ease-ui),
+    color var(--dur-fast) ease;
+}
+
+.fullmenu a[data-on='true'] {
+  color: var(--glow);
+  transform: translateX(0.18em);
+}
+
+.fullmenu__time {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: var(--text-lead);
+  font-weight: 400;
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.fullmenu a[data-on='true'] .fullmenu__time {
+  opacity: 1;
+}
+
+/* ---- sidebars ---- */
+
+.side {
+  position: fixed;
+  left: var(--space-6);
+  z-index: var(--z-nav);
+}
+
+.side a:focus-visible {
+  border-radius: 999px;
+}
+
+/* 1. route */
+
+.route {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.route__map {
+  position: relative;
+  height: min(58vh, 520px);
+  aspect-ratio: 44 / 520;
+}
+
+.route svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+}
+
+.route__top {
+  pointer-events: none;
+}
+
+.route__top path {
+  fill: var(--title);
+  filter: drop-shadow(0 1px 3px rgb(4 6 22 / 0.7));
+}
+
+.route__line {
+  stroke: rgb(253 250 243 / 0.5);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+
+.route__flown {
+  stroke: var(--glow);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.route__stop {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  text-shadow: var(--text-scrim-strong);
+}
+
+.route__stop i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 11.5px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--title);
+  transition:
+    transform var(--dur-fast) var(--ease-ui),
+    background var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
+}
+
+.route__stop[data-passed='true'] i {
+  background: var(--glow);
+  box-shadow: 0 0 0 2px var(--glow);
+}
+
+.route__stop:hover i {
+  transform: scale(1.4);
+}
+
+.route__stop span {
+  padding: 0.2em 0.7em;
+  border-radius: 999px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition:
+    opacity var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-ui);
+}
+
+.route:hover .route__stop span,
+.route__stop:focus-visible span,
+.route__stop[aria-current] span {
+  opacity: 1;
+  transform: none;
+}
+
+/* the plane is parked on this one, so the dot would only fight it */
+.route__stop[aria-current] i {
+  opacity: 0;
+}
+
+.route__stop[aria-current] span {
+  color: var(--glow);
+}
+
+/* the day sky is too bright to hold these on shadow alone */
+.route__stop span,
+.route__height {
+  background: rgb(9 12 34 / 0.62);
+}
+
+.route__stop:hover span {
+  color: var(--ink);
+  background: var(--glow);
+  text-shadow: none;
+}
+
+.route__height {
+  width: max-content;
+  padding: 0.2em 0.7em;
+  margin-left: -4px;
+  border-radius: 999px;
+  margin-top: var(--space-4);
+  font-variant-numeric: tabular-nums;
+  text-shadow: var(--text-scrim-strong);
+}
+
+/* 2. dial */
+
+.dial {
+  bottom: var(--space-6);
+  width: 172px;
+  padding: var(--space-4);
+  border-radius: 18px;
+  background: rgb(9 12 34 / 0.58);
+}
+
+.dial__arc {
+  position: relative;
+}
+
+.dial svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+}
+
+.dial__line {
+  stroke: rgb(253 250 243 / 0.45);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+}
+
+.dial__ground {
+  stroke: rgb(253 250 243 / 0.3);
+}
+
+.dial__glow {
+  fill: var(--glow);
+  opacity: calc(0.28 * (1 - var(--night, 0)));
+}
+
+.dial__sun {
+  fill: var(--glow);
+  opacity: calc(1 - var(--night, 0));
+}
+
+.dial__moon {
+  fill: var(--title);
+  opacity: var(--night, 0);
+}
+
+.dial__bite {
+  fill: #0d1230;
+  opacity: var(--night, 0);
+}
+
+.dial__arc a {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+  border-radius: 50%;
+}
+
+.dial__arc a::after {
+  content: '';
+  position: absolute;
+  inset: 10.5px;
+  border-radius: 50%;
+  background: var(--title);
+  transition: transform var(--dur-fast) var(--ease-ui);
+}
+
+.dial__arc a:hover::after {
+  transform: scale(2);
+}
+
+.dial__arc a[aria-current]::after {
+  opacity: 0;
+}
+
+.dial__name {
+  margin-top: var(--space-3);
+  font-size: var(--text-lg);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.dial__sky {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.1875rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--glow);
+}
+
+/* ---- phone ---- */
+
+@media (max-width: 900px) {
+  .side,
+  .glass__more,
+  .open nav,
+  .open > .touch {
+    display: none;
+  }
+
+  .glass > .menu-button,
+  .open > .menu-button {
+    display: inline-flex;
+  }
+
+  .glass {
+    inset-inline: var(--space-4);
+    transform: none;
+    justify-content: space-between;
+  }
+
+  .glass__here {
+    display: none;
+  }
+
+  .open,
+  .bare {
+    justify-content: space-between;
+  }
+
+  .open {
+    padding-inline: var(--space-6) var(--space-2);
+  }
+
+  .bare {
+    inset-inline: var(--space-4);
+  }
+
+  .fullmenu__close {
+    right: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top *,
+  .side *,
+  .fullmenu * {
+    transition-duration: 0.01s !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* ---- the temporary switch ---- */
+
+.switcher {
+  position: fixed;
+  bottom: var(--space-3);
+  left: 50%;
+  z-index: 90;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-6);
+  width: max-content;
+  max-width: calc(100vw - 1rem);
+  padding: var(--space-2) var(--space-4);
+  border-radius: 14px;
+  background: #fff;
+  color: #14142a;
+  font: 600 0.8125rem var(--font-body);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.4);
+}
+
+.switcher div {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.switcher span {
+  margin-right: var(--space-2);
+  font-weight: 500;
+}
+
+.switcher button {
+  padding: 0.4em 0.75em;
+  border-radius: 8px;
+}
+
+.switcher button[aria-pressed='true'] {
+  background: #14142a;
+  color: #fff;
+}

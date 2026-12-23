@@ -5,11 +5,11 @@ export const profile = {
   greeting: 'Howdyy!!',
   statement: "I'm still figuring out what I want to build, so I keep building things.",
   sections: [
-    { id: 'intro', label: 'Intro' },
-    { id: 'work', label: 'Projects' },
-    { id: 'achievements', label: 'Achievements' },
-    { id: 'experiments', label: 'Learnings' },
-    { id: 'about', label: 'About' },
-    { id: 'contact', label: 'Contact' },
+    { id: 'intro', label: 'Intro', sky: 'Dawn' },
+    { id: 'work', label: 'Projects', sky: 'Bright day' },
+    { id: 'achievements', label: 'Achievements', sky: 'Afternoon' },
+    { id: 'experiments', label: 'Learnings', sky: 'Storm' },
+    { id: 'about', label: 'About', sky: 'Sunset' },
+    { id: 'contact', label: 'Contact', sky: 'Night' },
   ],
 }

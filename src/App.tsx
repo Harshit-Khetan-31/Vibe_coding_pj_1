@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { useLenis } from './hooks/useLenis'
 import { Loader } from './components/loader/Loader'
 import { Nav } from './components/Nav'
@@ -11,6 +11,9 @@ import { Achievements } from './sections/Achievements'
 import { About, Learnings } from './sections/Simple'
 import { Contact } from './sections/Contact'
 import { loaderShouldPlay } from './flight/store'
+
+/** Header and sidebar options to choose between. Development only; the build drops it. */
+const Demos = import.meta.env.DEV ? lazy(() => import('./components/chrome/Demos')) : null
 
 export default function App() {
   useLenis()
@@ -26,9 +29,17 @@ export default function App() {
     <>
       {loading && <Loader onDone={() => setLoading(false)} />}
       <World />
-      <Hud />
-      <Header />
-      <Nav />
+      {Demos ? (
+        <Suspense fallback={null}>
+          <Demos />
+        </Suspense>
+      ) : (
+        <>
+          <Hud />
+          <Header />
+          <Nav />
+        </>
+      )}
       <main className="content">
         <Intro />
         <Work />
