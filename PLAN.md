@@ -280,8 +280,9 @@ Reference sites and ideas are in `references/REFERENCES.md`. In this order:
 2. **Loading page, done.** Harshit's face made of particles, never the photo:
    `src/components/loader/portrait.ts`, light map in `public/media/portrait.webp`.
 3. **Signature, dropped.** Harshit did not like it.
-4. **Connected sections** (Autopilot): text and projects move with the sky so each section flows into
-   the next. **Particle / image effect** for a photo of Harshit in About.
+4. **Connected sections, done** (`src/hooks/useSectionFlow.ts`): a section recedes into the sky as the next
+   climbs into place, and the text shades blend across section edges.
+   Next: **particle / image effect** for a photo of Harshit in About.
 5. **Proof:** project screenshots or clips, role, tech, links, resume PDF, LinkedIn and Instagram.
 6. **Play:** take the controls, optional engine sound, Learnings experiments.
 7. **Ship:** share image and metadata, real-phone test.

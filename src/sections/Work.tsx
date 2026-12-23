@@ -7,6 +7,18 @@ import './Work.css'
 const Demo = lazy(() => import('../components/demos/Demo'))
 
 /**
+ * `scrollIntoView` would aim at where the row is drawn, which moves with the
+ * scroll (useSectionFlow). This aims at where it belongs.
+ */
+function landOn(slug: string) {
+  const row = document.getElementById(slug)
+  if (!row) return
+  let top = -parseFloat(getComputedStyle(row).scrollMarginTop)
+  for (let node: HTMLElement | null = row; node; node = node.offsetParent as HTMLElement | null) top += node.offsetTop
+  window.scrollTo({ top, behavior: 'instant' })
+}
+
+/**
  * PROJECTS. One row each, opening in place: the page is the only page, so a
  * recruiter never has to find their way back from anywhere. Opening one also
  * sends the aircraft further off, to give it the room.
@@ -24,7 +36,7 @@ export function Work() {
       if (!projects.some((p) => p.slug === slug)) return
       revealSection(1)
       setOpen(slug)
-      requestAnimationFrame(() => document.getElementById(slug)?.scrollIntoView())
+      requestAnimationFrame(() => landOn(slug))
     }
     window.addEventListener('hashchange', go)
     // the takeoff holds the page at the top, so a deep link waits for it
@@ -67,7 +79,7 @@ function Row({ project, open, onToggle }: { project: Project; open: boolean; onT
 
   return (
     <li id={slug} className="project" data-open={open}>
-      <h3 className="project__head">
+      <h3 className="project__head" data-flow>
         <button
           type="button"
           className="project__button"

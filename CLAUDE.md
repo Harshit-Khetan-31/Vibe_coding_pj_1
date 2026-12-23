@@ -107,6 +107,9 @@ The flight (current):
   smallest gap between them. It should stay positive on desktop at ordinary scroll speeds.
 - **Section reveal.** Line-mask + fade, triggered by the store when the aircraft passes the section.
   Sticky. Nav clicks reveal instantly (`revealSection`); reduced motion reveals with no transition.
+- **Section flow.** `hooks/useSectionFlow.ts` moves what is inside `.section__inner` with the scroll: the
+  section being left shrinks and fades upward, the next one rises. Never transform `.section__inner` itself;
+  the route measures it.
 - **The opening.** `components/loader/Loader.tsx`: while the world loads, stars gather into a likeness of
   Harshit made only of small tiles (`loader/portrait.ts`, plain WebGL so it needs no three.js). **The photo
   itself is never shown and is not on the site**: `public/media/portrait.webp` is a small grey map of where
@@ -121,7 +124,7 @@ The flight (current):
   screen for CONTACT. A pure function of progress, so scrolling back up replays it in reverse —
   nose *away* while receding.
 - **Text over the sky.** No scrims. Contrast comes from `--text-scrim` text-shadows plus one
-  edgeless full-width gradient band per section, masked to zero at both ends so it has no shape.
+  edgeless full-width gradient band per section, overlapping its neighbours so no stripe shows between them.
   Reveal transforms stay `translate3d` in both states, which keeps the type on its own layer with
   grayscale antialiasing. There is no
   postprocessing pass; the sun's glow is in the sky shader.

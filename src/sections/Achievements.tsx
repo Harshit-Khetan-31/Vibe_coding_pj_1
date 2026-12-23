@@ -13,7 +13,7 @@ export function Achievements() {
     <Section id="achievements" heading={achievements.heading} lead={achievements.lead}>
       <ul className="results">
         {achievements.results.map((r) => (
-          <li key={r.event} className="result" onPointerEnter={victoryRoll}>
+          <li key={r.event} className="result" data-flow onPointerEnter={victoryRoll}>
             <span className="result__place">
               {r.place.slice(0, -2)}
               <sup>{r.place.slice(-2)}</sup>
@@ -24,10 +24,10 @@ export function Achievements() {
           </li>
         ))}
       </ul>
-      <h3 className="took__heading">{achievements.tookPartHeading}</h3>
+      <h3 className="took__heading" data-flow>{achievements.tookPartHeading}</h3>
       <ul className="took">
         {achievements.tookPart.map((t) => (
-          <li key={t.event}>
+          <li key={t.event} data-flow>
             <strong>{t.event}</strong>
             <span>{t.detail}</span>
           </li>

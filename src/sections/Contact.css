@@ -17,6 +17,13 @@
   padding-bottom: var(--space-8);
 }
 
+/* the night ends on the runway lights, so its shade stays inside the section */
+.section.section--contact::before {
+  inset: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 74%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 74%, transparent);
+}
+
 /* The reveal: rises into place over the spinning propeller as it fills the
    screen, and — unlike `.reveal` in Section.css — reverses smoothly if the
    visitor scrolls back up before the plane clears the frame. No mask/clip

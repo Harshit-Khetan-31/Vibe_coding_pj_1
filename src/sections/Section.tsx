@@ -1,6 +1,7 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { SECTION_IDS, TEXT_SIDE, type SectionId } from '../flight/profile'
 import { useSectionReveal } from '../hooks/useSectionReveal'
+import { useSectionFlow } from '../hooks/useSectionFlow'
 import { Headline } from '../components/Headline'
 import './Section.css'
 
@@ -27,6 +28,8 @@ export function Section({
   children?: ReactNode
 }) {
   const revealed = useSectionReveal(SECTION_IDS.indexOf(id))
+  const flow = useRef<HTMLDivElement>(null)
+  useSectionFlow(flow, id)
   return (
     <section
       id={id}
@@ -36,14 +39,16 @@ export function Section({
       aria-label={heading}
     >
       <div className="section__inner">
-        {eyebrow && <p className="section__eyebrow rise">{eyebrow}</p>}
-        <Headline as={level}>{heading}</Headline>
-        {lead && <p className="section__lead rise">{lead}</p>}
-        {children && (
-          <div className="section__content rise" style={{ '--delay': '180ms' } as CSSProperties}>
-            {children}
-          </div>
-        )}
+        <div ref={flow} className="section__flow">
+          {eyebrow && <p className="section__eyebrow rise">{eyebrow}</p>}
+          <Headline as={level}>{heading}</Headline>
+          {lead && <p className="section__lead rise">{lead}</p>}
+          {children && (
+            <div className="section__content rise" style={{ '--delay': '180ms' } as CSSProperties}>
+              {children}
+            </div>
+          )}
+        </div>
       </div>
     </section>
   )

@@ -27,20 +27,32 @@
   width: min(54%, 46rem);
 }
 
+/* moved by the scroll as sections hand over to each other (hooks/useSectionFlow.ts) */
+.section__flow {
+  transform-origin: 0 0;
+  /* or the text is drawn again on every frame it shrinks: 46fps against 59 */
+  will-change: transform, opacity;
+}
+
+.section[data-side='right'] .section__flow {
+  transform-origin: 100% 0;
+}
+
 /* Readability over any sky, without a shape.
 
    This used to be a radial gradient behind the text block, which was a mistake:
    a radial falloff over a bright sky reads as a smudge of brown smoke sitting
    in the frame, and an 8-bit gradient that large dithers into visible colour
    speckle at its edges. What replaced it is a band that spans the full width of
-   the section and fades to nothing at both ends of it — so there is no edge
-   anywhere, horizontally because it runs off both sides of the viewport and
-   vertically because the mask takes it to zero before the next section starts.
+   the section and runs on into its neighbours, fading over most of a screen.
+   Ending it at the section's own edge left a bright stripe of sky between every
+   two sections, which cut the page into slabs.
    Most of the contrast is carried by the text's own shadow instead. */
 .section::before {
+  --fade: #0000, #0001 7svh, #0004 14svh, #000b 27svh, #000e 34svh, #000 42svh;
   content: '';
   position: absolute;
-  inset: 0;
+  inset: -14svh 0;
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(
@@ -50,8 +62,11 @@
     rgb(9 11 32 / 0.4) 60%,
     rgb(9 11 32 / 0) 86%
   );
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 74%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 74%, transparent);
+  /* both ends of the same long fade: what is left is where the two overlap */
+  -webkit-mask-image: linear-gradient(to bottom, var(--fade)), linear-gradient(to top, var(--fade));
+  mask-image: linear-gradient(to bottom, var(--fade)), linear-gradient(to top, var(--fade));
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
 }
 
 .section[data-side='right']::before {
@@ -65,7 +80,7 @@
 }
 
 /* The two lists are wider and taller than the other columns, so theirs reaches
-   further across and further towards both ends. */
+   further across. */
 .section--work.section::before,
 .section--achievements.section::before {
   --towards: right;
@@ -76,8 +91,6 @@
     rgb(9 11 32 / 0.62) 60%,
     rgb(9 11 32 / 0) 86%
   );
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 88%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 88%, transparent);
 }
 
 .section--work.section::before {
@@ -108,9 +121,7 @@
   /* full width text needs the band under all of it, not down one side */
   .section::before,
   .section[data-side='right']::before {
-    background: linear-gradient(to bottom, rgb(9 11 32 / 0) 0%, rgb(9 11 32 / 0.8) 58%);
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 94%, transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 94%, transparent);
+    background: linear-gradient(to bottom, rgb(9 11 32 / 0) 20%, rgb(9 11 32 / 0.8) 56%);
   }
 
   /* these two are lists that fill the screen, so the aircraft has to pass behind
@@ -118,8 +129,6 @@
   .section.section--work::before,
   .section.section--achievements::before {
     background: rgb(9 11 32 / 0.78);
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 90%, transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 90%, transparent);
   }
 
   .section[data-side='right'] {

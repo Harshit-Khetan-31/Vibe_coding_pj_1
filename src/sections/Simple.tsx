@@ -8,7 +8,7 @@ export function Learnings() {
     <Section id="experiments" heading={learnings.heading} lead={learnings.lead}>
       <ul className="tags">
         {learnings.items.map((item) => (
-          <li key={item}>{item}</li>
+          <li key={item} data-flow>{item}</li>
         ))}
       </ul>
     </Section>
