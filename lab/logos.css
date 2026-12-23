@@ -1,0 +1,22 @@
+body { padding: var(--space-12) var(--margin-x) var(--space-24); }
+.lab__title { font-size: var(--display-sm); color: var(--title); }
+.lab__intro { margin-top: var(--space-4); max-width: 60ch; font-size: var(--text-lg); color: var(--fg-soft); }
+.lab__row { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--space-12); padding-block: var(--space-12); border-bottom: 1px solid var(--line-strong); }
+.lab__row h2 { font-size: 2.5rem; color: var(--title); }
+.lab__row h2 b { color: var(--glow); margin-right: 0.3em; }
+.lab__row p { margin-top: var(--space-3); color: var(--fg-soft); }
+.lab__stage { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.lab__sky { height: 250px; border-radius: 14px; display: grid; place-items: center; --hot: var(--glow); color: var(--title); }
+.lab__sky svg { width: 132px; height: 132px; }
+.lab__sky--day { --hot: var(--ink); color: var(--ink); }
+.lab__bars { grid-column: 1 / -1; padding: var(--space-6); border-radius: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); }
+/* the site's own bar, taken out of its fixed position */
+.lab__bars .top { position: relative; inset: auto; transform: none; animation: none; --rim: #ffc08a; }
+.lab__bars .glyph { width: 26px; height: 26px; transform: none; --hot: var(--glow); color: var(--title); }
+.lab__bars .mark:hover .glyph { transform: none; }
+.lab__sizes { display: flex; align-items: center; gap: var(--space-6); --hot: var(--glow); color: var(--title); }
+.lab__tab { display: inline-flex; align-items: center; gap: 8px; padding: 9px 40px 9px 12px; border-radius: 10px 10px 0 0; background: #35363c; color: #e8e8ea; font-size: 12px; }
+.lab__tab svg, .lab__tile { border-radius: 22%; background: #12184a; --hot: var(--glow); color: var(--title); }
+.lab__tab svg { width: 16px; height: 16px; }
+@media (max-width: 1024px) { .lab__row { grid-template-columns: 1fr; gap: var(--space-6); } .lab__bars nav { display: none; } }
+@media (max-width: 600px) { .lab__sky svg { width: 90px; height: 90px; } .lab__sky { height: 170px; } }
