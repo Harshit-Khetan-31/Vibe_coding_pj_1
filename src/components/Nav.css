@@ -30,7 +30,7 @@
 .nav__tick {
   width: 10px;
   height: 1px;
-  background: var(--dim);
+  background: var(--fg-soft);
   transition:
     width 0.35s var(--ease-ui),
     background 0.35s var(--ease-ui);
@@ -38,9 +38,11 @@
 
 .nav__label {
   font-family: var(--font-display);
-  font-size: 0.64rem;
+  font-size: 0.875rem;
+  font-weight: 600;
   letter-spacing: 0.04em;
-  color: var(--dim);
+  color: var(--fg-soft);
+  text-shadow: var(--text-scrim-strong);
   opacity: 0;
   transform: translateX(-4px);
   transition:
@@ -72,7 +74,7 @@
     left: 0;
     right: 0;
     height: auto;
-    padding: var(--space-4);
+    padding: var(--space-6) var(--space-4) var(--space-8);
     background: linear-gradient(to top, var(--bg) 45%, transparent);
   }
 
@@ -101,6 +103,6 @@
   }
 
   .nav__label {
-    font-size: 0.6rem;
+    font-size: 0.8125rem;
   }
 }

@@ -26,13 +26,13 @@
      finale it is illegible, so the fade opens them up as well as re-inking
      them, and opacity crossfades on the same 400ms. */
   --hud-fg: var(--fg);
-  --hud-dim: var(--dim);
+  --hud-dim: var(--fg-soft);
   --hud-accent: var(--accent);
   --hud-line: var(--line-strong);
-  --hud-halo: none;
-  --hud-key: 0.45;
-  --hud-val: 0.85;
-  --hud-index: 0.6;
+  --hud-halo: var(--text-scrim-strong);
+  --hud-key: 0.78;
+  --hud-val: 1;
+  --hud-index: 0.85;
 
   text-shadow: var(--hud-halo);
   transition:
@@ -87,7 +87,7 @@
 
 .hud__key {
   opacity: var(--hud-key);
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   transition: opacity var(--dur-hud) var(--ease-ui);
 }
 
@@ -153,7 +153,7 @@
 @media (max-width: 768px) {
   .hud__stack--bottom {
     bottom: auto;
-    top: var(--space-4);
+    top: calc(var(--header-h) + var(--space-2));
     left: auto;
     right: var(--space-4);
     align-items: flex-end;
@@ -161,7 +161,7 @@
   }
 
   .hud__stack--top {
-    top: var(--space-4);
+    top: calc(var(--header-h) + var(--space-2));
     left: var(--space-4);
   }
 

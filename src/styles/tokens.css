@@ -6,6 +6,12 @@
   --bg: #070708;
   --fg: #ECEAE4;
   --dim: #7A7873;
+  /* Reading text over the sky. `--dim` is a hairline grey: fine for a tick,
+     about 2:1 as a paragraph over golden cloud. Anything meant to be *read*
+     uses this instead. */
+  --fg-soft: #F7F0E4;
+  /* Sunlight, for the small labels above a headline. */
+  --glow: #FFCB7D;
   --line: rgb(236 234 228 / 0.1);
   --line-strong: rgb(236 234 228 / 0.22);
   --accent: #4B63FF;
@@ -15,11 +21,14 @@
   --font-body: 'Inter Tight', system-ui, sans-serif;
   --font-mono: 'Departure Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
-  --text-xs: 0.6875rem; /* mono HUD only */
+  --text-xs: 0.75rem; /* mono HUD only */
   --text-sm: 0.8125rem;
   --text-base: 1rem;
   --text-lg: 1.125rem;
   --text-xl: 1.5rem;
+  --text-lead: clamp(1.1875rem, 1.55vw, 1.5rem); /* the paragraph under a headline */
+  --display-section: clamp(4rem, 10vw, 9.5rem);
+  --display-hero: clamp(5.5rem, 14.5vw, 14rem);
   --display-sm: clamp(2.5rem, 6vw, 4.5rem);
   --display-md: clamp(4rem, 12vw, 10rem);
   --display-lg: clamp(5rem, 18vw, 17rem);
@@ -95,6 +104,13 @@
      each glyph instead. Scoped in Contact.css; defined here so the values
      stay in one place. */
   --ink: #1a1420;
+
+  /* ---- headline fill ------------------------------------------------ */
+  /* Headlines are lit by the same sun as the aircraft: near-white at the cap
+     line, warming toward the baseline. `--title-glint` is the highlight that
+     crosses them once on arrival. */
+  --title-fill: linear-gradient(to bottom, #ffffff 18%, #fff1d8 58%, #ffcf8a 96%);
+  --title-glint: rgb(255 255 255 / 0.95);
   /* Ink at roughly 72% of its weight — dimmed enough to rank below the
      headline, dark enough that the footer credit still measures 4.9:1 over
      the least helpful patch of sky at 1440. */

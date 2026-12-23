@@ -5,4 +5,12 @@
 
 .intro__name {
   max-width: none;
+  font-size: var(--display-hero);
+  font-weight: 900;
+}
+
+/* the name sets the column's width, not the other way round */
+.section--intro .section__inner {
+  width: max-content;
+  max-width: 100%;
 }

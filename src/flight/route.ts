@@ -21,14 +21,11 @@ import { anchorProgress, type Layout } from './layout'
  */
 
 /**
- * Swings per section. One means the aircraft crosses and returns once per
- * section — the spec's "one full swing per section". Because section text sides
- * alternate, at this frequency the path does pass across the text column on its
- * way through; the readability budget for that is the text's own shadow (see
- * `src/sections/Section.css`), not a scrim. Halve this to 0.5 and the aircraft
- * holds the side opposite each section's text instead.
+ * Swings per section. At one half the aircraft crosses the screen between
+ * sections and is on the far side of it while each section's text is being
+ * read. At one it flew through every headline on the page.
  */
-const SWINGS_PER_SECTION = 1
+const SWINGS_PER_SECTION = 0.5
 
 /**
  * The vertical weave runs at half the lateral frequency, so the two never line
