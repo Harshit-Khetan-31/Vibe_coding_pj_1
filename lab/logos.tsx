@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { menu } from '../src/content/sections'
 import { SKY_GRADIENTS } from '../src/flight/skies'
 import { EXPLORER_MARKS, MARKS, type MarkOption } from './marks'
+import { REFINED_MARKS } from './refined'
 import '../src/styles/global.css'
 import '../src/components/Header.css'
 import './logos.css'
@@ -44,13 +45,19 @@ const Bar = ({ mark, small }: { mark: MarkOption; small: boolean }) => (
 function Board() {
   return (
     <main>
-      <h1 className="lab__title">Ten logos to choose from</h1>
+      <h1 className="lab__title">Orbit and Still building, refined</h1>
       <p className="lab__intro">
-        Each one is shown large on your night and day skies, then in your header at dawn, then at the size of a browser tab.
-        The first four are about exploring and learning.
-        Tell me a number. You can mix them too, like “1 with the sun from 4”.
+        Three better orbits, two better block versions, and one that joins the two ideas. The first ten are still further down.
       </p>
-      {[...EXPLORER_MARKS, ...MARKS].map((m) => (
+      <div className="lab__grid" style={{ backgroundImage: SKY_GRADIENTS.contact }}>
+        {REFINED_MARKS.map((m) => (
+          <a key={m.id} href={`#logo-${m.id}`}>
+            <Art mark={m} pad={2} />
+            {m.id}
+          </a>
+        ))}
+      </div>
+      {[...REFINED_MARKS, ...EXPLORER_MARKS, ...MARKS].map((m) => (
         <section className="lab__row" key={m.id} id={`logo-${m.id}`}>
           <div>
             <h2>

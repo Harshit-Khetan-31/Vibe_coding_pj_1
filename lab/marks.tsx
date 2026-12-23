@@ -4,13 +4,13 @@ import type { ReactNode } from 'react'
  * The logo options, all on a 64 grid. `currentColor` is the letter and `--hot`
  * the one warm part, so a mark can also be shown in a single colour.
  */
-export type MarkOption = { id: number; name: string; idea: string; small: string; art: ReactNode }
+export type MarkOption = { id: string; name: string; idea: string; small: string; art: ReactNode }
 
 const hot = 'var(--hot)'
 
 export const MARKS: MarkOption[] = [
   {
-    id: 1,
+    id: '1',
     name: 'Wing K',
     idea: 'H and K share the middle upright. The arms of the K are a pair of swept wings.',
     small: 'Very clear when tiny.',
@@ -22,7 +22,7 @@ export const MARKS: MarkOption[] = [
     ),
   },
   {
-    id: 2,
+    id: '2',
     name: 'Takeoff',
     idea: 'The bar of the H is a runway. It runs through the K and lifts off as its upper arm.',
     small: 'Clear when small, a little busy at 16px.',
@@ -34,7 +34,7 @@ export const MARKS: MarkOption[] = [
     ),
   },
   {
-    id: 3,
+    id: '3',
     name: 'Tail fin',
     idea: "HK cut out of an aircraft's tail, the way an airline paints its mark.",
     small: 'The letters close up at 16px.',
@@ -47,7 +47,7 @@ export const MARKS: MarkOption[] = [
     ),
   },
   {
-    id: 4,
+    id: '4',
     name: 'Horizon H',
     idea: 'The bar of the H is the horizon, with the sun coming up between the uprights.',
     small: 'Very clear when tiny.',
@@ -59,7 +59,7 @@ export const MARKS: MarkOption[] = [
     ),
   },
   {
-    id: 5,
+    id: '5',
     name: 'Folded H',
     idea: 'A paper plane from above. Look at the gaps and the two wings become an H.',
     small: 'Clear as a plane, but at first glance it can read as an A.',
@@ -71,7 +71,7 @@ export const MARKS: MarkOption[] = [
     ),
   },
   {
-    id: 6,
+    id: '6',
     name: 'One line',
     idea: 'An H written without lifting the pen. It would match your signature on the loading page.',
     small: 'Thin, so it is the weakest at 16px.',
@@ -91,7 +91,7 @@ export const MARKS: MarkOption[] = [
 /** The second round: curiosity, learning, still building. */
 export const EXPLORER_MARKS: MarkOption[] = [
   {
-    id: 7,
+    id: '7',
     name: 'Compass',
     idea: 'The bar of the H is a compass needle. You are always heading somewhere new.',
     small: 'Clear when small.',
@@ -104,7 +104,7 @@ export const EXPLORER_MARKS: MarkOption[] = [
     ),
   },
   {
-    id: 8,
+    id: '8',
     name: 'Still building',
     idea: 'An H made of blocks, with the last one just being placed. “So I keep building things.”',
     small: 'Clear, and the loose block still shows at 16px.',
@@ -119,7 +119,7 @@ export const EXPLORER_MARKS: MarkOption[] = [
     ),
   },
   {
-    id: 9,
+    id: '9',
     name: 'Orbit',
     idea: 'An H with something always circling it: the next thing you are curious about.',
     small: 'The ring gets thin at 16px.',
@@ -140,7 +140,7 @@ export const EXPLORER_MARKS: MarkOption[] = [
     ),
   },
   {
-    id: 10,
+    id: '10',
     name: 'Connect the dots',
     idea: 'HK as a star map. Each dot is something you learned, and the gold line reaches for the next one.',
     small: 'A little busy at 16px.',

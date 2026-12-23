@@ -20,3 +20,6 @@ body { padding: var(--space-12) var(--margin-x) var(--space-24); }
 .lab__tab svg { width: 16px; height: 16px; }
 @media (max-width: 1024px) { .lab__row { grid-template-columns: 1fr; gap: var(--space-6); } .lab__bars nav { display: none; } }
 @media (max-width: 600px) { .lab__sky svg { width: 90px; height: 90px; } .lab__sky { height: 170px; } }
+.lab__grid { margin-top: var(--space-8); padding: var(--space-12) var(--space-8); border-radius: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--space-8); --hot: var(--glow); color: var(--title); }
+.lab__grid a { display: grid; justify-items: center; gap: var(--space-4); text-decoration: none; font-weight: 650; }
+.lab__grid svg { width: 100%; max-width: 130px; }
