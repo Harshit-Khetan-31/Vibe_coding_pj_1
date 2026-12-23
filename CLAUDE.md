@@ -20,7 +20,7 @@ LEARNINGS     storm     rain, turbulence, soft lightning
 ABOUT         sunset    calm and sparse
 CONTACT       night     through the camera, then the lit runway: a deliberate ending
 ```
-Since Phase 2A the flight is real 3D and the route is invisible: no drawn path, no waypoint markers. The aircraft is a glTF model flying through one full day. Its path is **steered around the text**: in every section it holds the empty side of the screen with a slow drift, and it changes sides only through the gap between two blocks of text, riding that gap up the screen. Facing follows travel: scrolling down it flies **toward** the viewer (three-quarter front, propeller turning), scrolling up it flies **away** (tail toward you). A sustained reversal turns it through 180° in a little over a second. Bank and heading come from its real sideways acceleration and speed, so it leans into a crossing and is level at rest. Scroll progress drives altitude, so every HUD number is a function of it and never arbitrary.
+Since Phase 2A the flight is real 3D and the route is invisible: no drawn path, no waypoint markers. The aircraft is a glTF model flying through one full day. Its path is **steered around the text**: in every section it holds the empty side of the screen with a slow drift, and it changes sides only through the gap between two blocks of text, riding that gap up the screen. Facing follows travel: scrolling down it flies **toward** the viewer (three-quarter front, propeller turning), scrolling up it flies **away** (tail toward you). A sustained reversal turns it through 180° in a little over a second. Bank and heading come from the curve of the path, so it turns through a crossing like a real aircraft and is level at rest. Scroll progress drives altitude, so every HUD number is a function of it and never arbitrary.
 
 ## Sections (in order)
 `01 INTRO` · `02 PROJECTS` (id `work`) · `03 ACHIEVEMENTS` · `04 LEARNINGS` (id `experiments`) · `05 ABOUT` · `06 CONTACT`. One page; no detail routes.
@@ -95,11 +95,14 @@ the GL layer reads it and writes the aircraft's attitude and lateral drift back 
 
 The flight (current):
 - **Steered around the text.** `layout.ts` measures each section's text block; `src/flight/route.ts` gives
-  every section a lane in the empty side beside it and crosses between lanes only while level with the gap
-  between two blocks, a little smaller. Pure functions of progress, so scrolling up is the same path backwards.
+  every section a lane in the empty side beside it. The page is one long glide: each crossing sinks *while* it
+  turns, level with the gap between two blocks halfway over, and floats back up a little less in between. Never
+  make it wait for the gap and ride it up the screen: that read as fall, turn, float. Pure functions of progress,
+  so scrolling up is the same line, climbed.
 - **Look-ahead.** The position springs trail a moving target by a fixed time; `LOOK_AHEAD` cancels it.
-- **Lean and heading are measured, not planned.** Bank = sideways acceleration plus a little of the speed;
-  heading = `atan2` of sideways speed against cruise, resting three-quarters toward the text.
+- **Lean and heading come from the curve.** `route.courseAt` gives the path's direction, bend and climb, so the
+  aircraft banks in, crosses nose-first and rolls out the other way at any scroll speed, or parked halfway.
+  On a straight it rests three-quarters toward the text.
 - **Reversal.** A hysteresis gate (speed threshold + dwell, `stepGate` in `src/gl/spring.ts`) decides
   a reversal is real before the aircraft commits; two springs in a row then carry it round.
 - **Phones.** The text is full width, so it flies above short sections and passes behind the long lists.
@@ -119,8 +122,8 @@ The flight (current):
   there, then fades.
 - **Nothing draws until its shaders are compiled** (`gl/warm.ts`), or the portrait freezes while it forms.
   `gl/WorldBoundary.tsx` keeps the page alive on the painted sky if the model or WebGL fails.
-- **Finale.** The last ~15% of the scroll: the aircraft centres horizontally and vertically, turns
-  nose-on, and flies through the camera with its propeller disc filling the frame, clearing the
+- **Finale.** The last ~15% of the scroll: the aircraft dips under ABOUT's text, curves in, swings a little
+  past the centreline and back onto it (`ALIGN`, `OVERSHOOT` in `route.ts`), and flies through the camera with its propeller disc filling the frame, clearing the
   screen for CONTACT. A pure function of progress, so scrolling back up replays it in reverse —
   nose *away* while receding.
 - **Text over the sky.** No scrims. Contrast comes from `--text-scrim` text-shadows plus one

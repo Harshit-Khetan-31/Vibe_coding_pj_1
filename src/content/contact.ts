@@ -22,7 +22,7 @@ export const contact: {
   soon: 'Boarding soon',
   socials: [
     { label: 'GitHub', handle: 'Harshit-Khetan-31', url: 'https://github.com/Harshit-Khetan-31' },
-    { label: 'LinkedIn' }, // TODO: url
-    { label: 'Instagram' }, // TODO: url
+    { label: 'LinkedIn', handle: 'harshit-khetan', url: 'https://www.linkedin.com/in/harshit-khetan' },
+    { label: 'Instagram', handle: 'harshit_.khetan', url: 'https://www.instagram.com/harshit_.khetan/' },
   ],
 }

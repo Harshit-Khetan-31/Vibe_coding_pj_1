@@ -14,7 +14,7 @@ export default function PathDebug() {
     let least = Infinity
     const report = { gap: Infinity, section: -1, roll: 0, yaw: 0, seen: false }
     // for scripted checks
-    Object.assign(window, { __flight: { state, getTrack, report } })
+    Object.assign(window, { __flight: { state, getTrack, report, plane } })
     return subscribeFrame(() => {
       const el = canvas.current
       const ctx = el?.getContext('2d')

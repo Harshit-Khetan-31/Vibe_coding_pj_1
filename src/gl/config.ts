@@ -34,17 +34,10 @@ export const PLANE_DEPTH = 22
 
 /**
  * The facing model. The camera never moves, so the *aircraft* turns, and it
- * points the way it is really travelling.
- *
- * Travel has two components: a depth one, which is which way you are scrolling
- * (down = flying toward you, up = flying away), and the sideways speed it has at
- * this moment. `CRUISE_SPEED` is the depth one, in half-viewports a second, so a
- * faster crossing turns the nose further. `VIEW_SWEEP` is the limit: it is never
- * a flat side profile. With no sideways speed it rests `REST_YAW` toward the
- * text, which is the three-quarter view.
+ * points along its path: `route.ts` gives the direction of the curve, the scroll
+ * says which way it is being flown (down = toward you, up = away). Where the path
+ * runs straight it rests `REST_YAW` toward the text, the three-quarter view.
  */
-export const CRUISE_SPEED = 1.5
-export const VIEW_SWEEP = (44 * Math.PI) / 180
 export const REST_YAW = (20 * Math.PI) / 180
 
 /** Nose at the camera, and nose away from it. */
@@ -80,12 +73,10 @@ export const TOP_SETTLE = 0.035
  * from the camera has to be pointing away from it.
  */
 export const FINALE_TURN_END = 0.3
-export const FINALE_PASS_START = 0.3
+export const FINALE_PASS_START = 0.4
 export const FINALE_PASS_END = 0.86
 /** Where the aircraft ends up: behind the camera. */
 export const FINALE_PASS_Z = 3.2
-/** Slightly in front of the near plane — past this it is simply not drawn. */
-export const FINALE_HIDE_Z = -0.15
 /** Extra propeller scale at the pass-through, so the disc covers any aspect. */
 export const FINALE_PROP_GROW = 1.35
 
@@ -96,20 +87,22 @@ export const FINALE_PROP_GROW = 1.35
  * Position. The path is already smooth, so these only take the edge off it:
  * fast enough to stay between the text, slow enough to soften a hard flick.
  */
-export const OMEGA_ZONE_X = 7.0
-export const OMEGA_ZONE_Y = 7.0
+export const OMEGA_ZONE_X = 10
+export const OMEGA_ZONE_Y = 10
 /**
  * A spring following a moving point trails it by a fixed time. The aircraft looks
  * this far ahead along the path to cancel that, or it would still be crossing
  * when the gap it was aiming for has gone. Seconds, and the most it may look, in
  * screens of scroll.
  */
-export const LOOK_AHEAD = 0.36
+export const LOOK_AHEAD = 0.26
 export const LOOK_AHEAD_MAX = 0.6
-export const OMEGA_ROLL = 3.4 // roll leads the turn it is banking into
+export const OMEGA_ROLL = 9
+/** The nose along the curve: as quick as the position, so the two stay together. */
+export const OMEGA_NOSE = 10
 export const OMEGA_PITCH = 2.6
 /**
- * Heading: a 180 degree reversal settles in a little over a second. The target
+ * Facing, toward the viewer or away: a 180 degree reversal settles in a little over a second. The target
  * is eased by a spring of its own first, so the turn also *begins* gently.
  */
 export const OMEGA_HEADING = 6.0
@@ -118,18 +111,19 @@ export const OMEGA_HEADING_LEAD = 6.5
 export const OMEGA_Z = 5.5
 
 /**
- * Bank, from what the aircraft is really doing. `ROLL_PER_ACCEL` leans it into
- * a sideways push, so it rolls into a crossing, levels in the middle of it and
- * rolls the other way to stop. `ROLL_PER_SPEED` holds a little lean for as long
- * as it is sliding. `ROLL_PER_TURN` is the lean of a U-turn, per rad/s of heading.
- * At rest all three are zero and the wings are level.
+ * Bank. `ROLL_PER_BEND` leans it into the curve of the path: one way going into a
+ * crossing, level across the middle, the other way coming out. `ROLL_PER_TURN`
+ * is the lean of a U-turn, per rad/s. On a straight both are zero and the wings level.
  */
-export const ROLL_PER_ACCEL = 0.075
-export const ROLL_PER_SPEED = 0.17
-/** Smoothing on the measured acceleration, seconds. */
-export const ACCEL_TAU = 0.09
+export const ROLL_PER_BEND = 0.1
 export const ROLL_PER_TURN = 0.16
-export const ROLL_MAX = 0.9
+export const ROLL_MAX = 0.8
+/**
+ * A U-turn takes room: halfway round, side on, the aircraft is this much further
+ * off (world units) and this much higher (half-viewports).
+ */
+export const UTURN_DEPTH = 6
+export const UTURN_CLIMB = 0.08
 /** Pointer influence on roll — desktop only, and never while manoeuvring. */
 export const ROLL_PER_POINTER = 0.16
 
@@ -138,6 +132,8 @@ export const PITCH_PER_VELOCITY = 0.16
 export const PITCH_MAX = 0.3
 /** Nose follows the vertical component of the manoeuvre too. */
 export const PITCH_PER_VERTICAL = 0.05
+/** And the climb of the path itself, per half-viewport gained in a screen of scroll. */
+export const PITCH_PER_CLIMB = 0.05
 /** Idle hover: amplitude in world units, and its frequency. */
 export const BOB_AMPLITUDE = 0.5
 export const BOB_RATE = 0.62

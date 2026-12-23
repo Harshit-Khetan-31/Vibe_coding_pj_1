@@ -11,7 +11,7 @@ const SAMPLES = 320
 let skin: Vector3[] = []
 const v = new Vector3()
 
-export function reportBox(group: Group, camera: Camera, size: { width: number; height: number }) {
+export function reportBox(group: Group, model: Group, camera: Camera, size: { width: number; height: number }) {
   plane.seen = group.visible
   plane.roll = group.rotation.z
   plane.yaw = group.rotation.y
@@ -23,7 +23,7 @@ export function reportBox(group: Group, camera: Camera, size: { width: number; h
       if (!(node instanceof Mesh)) return
       const at = node.geometry.getAttribute('position') as BufferAttribute
       for (let i = 0; i < at.count; i += 7) {
-        all.push(group.worldToLocal(node.localToWorld(new Vector3().fromBufferAttribute(at, i))))
+        all.push(model.worldToLocal(node.localToWorld(new Vector3().fromBufferAttribute(at, i))))
       }
     })
     const step = Math.max(1, Math.floor(all.length / SAMPLES))
@@ -31,7 +31,7 @@ export function reportBox(group: Group, camera: Camera, size: { width: number; h
     plane.points = skin.map(() => [0, 0])
   }
   skin.forEach((p, i) => {
-    v.copy(p).applyMatrix4(group.matrixWorld).project(camera)
+    v.copy(p).applyMatrix4(model.matrixWorld).project(camera)
     plane.points[i][0] = ((v.x + 1) / 2) * size.width
     plane.points[i][1] = ((1 - v.y) / 2) * size.height
   })
