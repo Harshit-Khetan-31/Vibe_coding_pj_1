@@ -27,19 +27,6 @@
   opacity: 0;
 }
 
-/* reduced motion or no WebGL: the photo, as it is */
-.loader__portrait img {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  max-width: 98vw;
-  height: 80vh;
-  object-fit: contain;
-  object-position: bottom;
-  transform: translateX(-50%);
-  mask-image: linear-gradient(#000 70%, transparent);
-}
-
 .loader__hint {
   position: absolute;
   left: 50%;

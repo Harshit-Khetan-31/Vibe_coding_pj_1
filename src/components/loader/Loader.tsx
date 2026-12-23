@@ -14,9 +14,9 @@ import { createPortrait, type PortraitView } from './portrait'
 import './Loader.css'
 
 /**
- * The opening: stars gather into Harshit's portrait, the portrait comes apart
- * into the lights of a runway, and the aircraft takes off from it and comes down
- * out of the dawn onto the home page.
+ * The opening: stars gather into a likeness of Harshit, come apart into the
+ * lights of a runway, and the aircraft takes off from it and comes down out of
+ * the dawn onto the home page.
  *
  * One rAF loop on refs; React hears nothing until it is over. The real world is
  * loading underneath the whole time, and the takeoff is flown by the real
@@ -30,11 +30,8 @@ const WEIGHTS = { fonts: 0.1, chunk: 0.25, assets: 0.5, world: 0.15 }
 const FORM_SECONDS = 2.5
 /** How it spreads itself over a load it cannot see the end of, seconds. */
 const CREEP_SECONDS = 2.4
-/** The dots are all in place by this much of it, and the photo starts to show at this much. */
-const GATHERED_AT = 0.66
-const DEVELOP_FROM = 0.7
-/** The finished portrait is looked at for this long. */
-const HOLD_SECONDS = 0.7
+/** The finished face is looked at for this long. */
+const HOLD_SECONDS = 1.3
 /** Coming apart and landing on the runway, and how far into that the aircraft starts to roll. */
 const LAND_SECONDS = 1.35
 const ROLL_FROM = 0.8
@@ -55,7 +52,7 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const ramp = (a: number, b: number, v: number) => clamp((v - a) / (b - a))
 const ease = (t: number) => t * t * (3 - 2 * t)
 
-/** Reduced motion, or nothing to draw with: the photo itself, and a fade. */
+/** Reduced motion, or nothing to draw with: the face already in place, and a fade. */
 const isPlain = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || !hasWebGL()
 
 export function Loader({ onDone }: { onDone: () => void }) {
@@ -77,8 +74,8 @@ export function Loader({ onDone }: { onDone: () => void }) {
 
     /* ---- the portrait ---------------------------------------------------- */
     let view: PortraitView | null = null
-    let waiting = !plain && portrait.src !== null
-    if (waiting && portrait.src) {
+    let waiting = hasWebGL()
+    if (waiting) {
       createPortrait(host, portrait.src)
         .catch(() => null)
         .then((made) => {
@@ -198,10 +195,11 @@ export function Loader({ onDone }: { onDone: () => void }) {
           shown = Math.min(1, shown + raw * (reach === 1 ? pace : Math.min(pace, Math.max(0, reach - shown) * 2.2)))
         }
         if (plain) {
+          view?.draw({ time: 1, gather: 1, land: 0, fade: ramp(0, 0.3, shown) })
           if (shown >= 0.999) cut()
           return
         }
-        view?.draw({ time, gather: ramp(0, GATHERED_AT, shown), develop: ramp(DEVELOP_FROM, 1, shown), land: 0, fade: 1 })
+        view?.draw({ time, gather: shown, land: 0, fade: 1 })
         if (shown >= 0.999) {
           if (hint.current) hint.current.dataset.on = 'true'
           go(view ? 'hold' : 'land')
@@ -212,12 +210,11 @@ export function Loader({ onDone }: { onDone: () => void }) {
       const opening = state.opening
       if (stage !== 'hold' && view) {
         land += dt / LAND_SECONDS
-        // the photo goes back to dots as they leave, and the real lights take over from them
+        // they land where the lights are, and the real ones take over
         view.draw({
           time,
           gather: 1,
-          develop: 1 - ramp(0, 0.42, land),
-          land: ramp(0.12, 1, land),
+          land: ramp(0, 1, land),
           fade: 1 - ramp(1, 1.35, land),
         })
         if (land > 1.35) {
@@ -226,7 +223,7 @@ export function Loader({ onDone }: { onDone: () => void }) {
         }
       }
       if (stage === 'hold') {
-        view?.draw({ time, gather: 1, develop: 1, land: 0, fade: 1 })
+        view?.draw({ time, gather: 1, land: 0, fade: 1 })
         if (t > HOLD_SECONDS) go('land')
       } else if (stage === 'land') {
         uncover()
@@ -282,9 +279,7 @@ export function Loader({ onDone }: { onDone: () => void }) {
       aria-valuenow={0}
     >
       <div className="loader__night" ref={night} />
-      <div className="loader__portrait" ref={picture}>
-        {plain && portrait.src && <img src={portrait.src} alt={portrait.alt} />}
-      </div>
+      <div className="loader__portrait" ref={picture} />
       <div className="loader__hint" ref={hint} data-on="false" aria-hidden="true">
         Click or press any key to skip
       </div>

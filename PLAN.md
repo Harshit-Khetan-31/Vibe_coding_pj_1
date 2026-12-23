@@ -277,9 +277,8 @@ Reference sites and ideas are in `references/REFERENCES.md`. In this order:
    `lab/logos.html` (development only).
    **Plane movement, done.** The path is steered around the text (`src/flight/route.ts`); this replaces
    the serpentine of Phase 2C.
-2. **Loading page, waiting for the photo.** The portrait made of dots (`src/components/loader/portrait.ts`)
-   works with a stone bust, `lab/portrait-stand-in.webp`, in development only. Cut the background out of
-   Harshit's photo, save it in `public/media/`, set `src` in `src/content/portrait.ts`, delete the bust.
+2. **Loading page, done.** Harshit's face made of particles, never the photo:
+   `src/components/loader/portrait.ts`, light map in `public/media/portrait.webp`.
 3. **Signature, dropped.** Harshit did not like it.
 4. **Connected sections** (Autopilot): text and projects move with the sky so each section flows into
    the next. **Particle / image effect** for a photo of Harshit in About.
