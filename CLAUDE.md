@@ -46,7 +46,7 @@ Since Phase 2A the flight is real 3D and the route is invisible: no drawn path, 
 src/
   content/          # intro.ts, projects.ts, experiments.ts: ALL copy and data. No hardcoded content in components.
   styles/           # tokens.css, fonts.css, global.css
-  components/       # hud/ (instruments), ui/ (type reveals, links, cursor)
+  components/       # Header, Route, FullMenu, Headline, Flap, demos/, loader/
   sections/         # Intro, Work, Experiments, About, Contact
   flight/           # profile.ts (the flight as data), track.ts (progress -> phase/section), store.ts (one rAF loop)
   flight/route.ts   # the serpentine + the finale window, in closed form over progress
@@ -59,9 +59,9 @@ public/media/       # webp/avif images, mp4 + webm videos, posters
 
 ## Design system
 - Colors: `--bg #070708`, `--fg #ECEAE4` (off-white), `--dim #7A7873`, `--line rgb(236 234 228 / .1)`, `--title` (headlines), `--glow` (warm highlight), `--accent #4B63FF` ( used rarely: active state, focus, one key word per view at most)
-- Type: `Big Shoulders Display` (giant editorial headlines, tight tracking), `Inter Tight` (body), `Instrument Serif` italic (the one line under each headline), `Departure Mono` (HUD instruments only, hidden on phones). Self-host woff2 and preload.
+- Type: `Big Shoulders Display` (giant editorial headlines, tight tracking), `Inter Tight` (body), `Instrument Serif` italic (the one line under each headline), `Departure Mono` (loader counter and the hash demo only). Self-host woff2 and preload.
 - Layout: asymmetric editorial grid (12 columns, generous margins), large-scale type, deliberate negative space, a subtle film grain overlay, depth from the 3D layer.
-- HUD details, used sparingly: section index `02 / WORK`, a small cursor XY readout on desktop, coordinate tags on media frames, a short console-style boot line on first load (at most 1.5s, skippable).
+- Chrome: the floating `Header` (gold highlight, a window onto each section's sky, folds to a tag on scroll) and `Route` (the page as a flight route; the small aircraft is the scroll position and can be dragged). Both use Inter Tight in normal case; no instrument readouts. `FullMenu` is the phone menu. Menu clicks go through `flight/travel.ts`.
 - Motion: restrained. One orchestrated moment per section. Headlines use line-mask reveals; mono labels decode/scramble. Eases `expo.out` (UI) and `power3.inOut` (world transitions). No fade-up on everything, no SaaS cards, no gradient blobs, no emoji icons.
 
 ## Rules

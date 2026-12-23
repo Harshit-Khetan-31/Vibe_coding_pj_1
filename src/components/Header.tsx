@@ -1,227 +1,143 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { profile } from '../content/profile'
-import {
-  isLoaderActive,
-  revealSection,
-  state,
-  subscribeFrame,
-  subscribeGeometry,
-} from '../flight/store'
-import { useActiveSection } from '../hooks/useActiveSection'
-import { goToContact } from '../flight/travel'
+import { menu, sections } from '../content/sections'
+import { SKY_ACCENTS, SKY_GRADIENTS } from '../flight/skies'
+import type { SectionId } from '../flight/profile'
+import { state, subscribeFrame } from '../flight/store'
+import { goToContact, goToSection } from '../flight/travel'
+import { useGoingDown } from '../hooks/useGoingDown'
+import { FullMenu } from './FullMenu'
 import './Header.css'
 
+const name = profile.name.split(' ')[0]
+
+const Glyph = () => (
+  <svg className="glyph" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 2c.9 0 1.4 1.3 1.4 3v4.2l8.1 4.7v1.9l-8.1-2.4v4.4l2.3 1.7v1.5L12 20l-3.7 1v-1.5l2.3-1.7v-4.4l-8.1 2.4v-1.9l8.1-4.7V5c0-1.7.5-3 1.4-3Z" />
+  </svg>
+)
+
 /**
- * Top bar. The rail still owns section-to-section navigation and the scroll
- * position; this is the masthead — identity, the three content sections, and
- * the one call to action. CONTACT is the pill rather than a fourth link, so
- * nothing in the bar points at the same place twice.
- *
- * The attitude readout is written by the frame loop into text nodes, never
- * through React, so a per-frame value cannot trigger a re-render.
- *
- * The bar also gets out of the way: it dissolves on the way down and comes
- * back on the way up. That decision is made in the same frame callback, off
- * the store's scroll position — no scroll listener, no React state per frame,
- * and the only thing written to the DOM is one `data-hidden` attribute.
+ * The gold rests on the current section and follows the pointer; pointing at a
+ * link opens a window onto the sky that section is set in. Scrolling down folds
+ * the bar to a tag, and pointing at the tag opens it again.
  */
-
-/** Below this the bar is always shown: the top of the page is not "scrolled". */
-const ALWAYS_SHOWN_ABOVE = 80
-/** Continuous downward travel that hides it… */
-const HIDE_AFTER = 24
-/** …and upward travel that brings it back. The gap is the anti-flicker band. */
-const SHOW_AFTER = 12
-/** Sub-pixel drift while the eased progress settles is not a direction. */
-const NOISE_FLOOR = 0.05
-
-const sectionIds = profile.sections.map((s) => s.id)
-
-// Everything except INTRO (the wordmark goes there) and CONTACT (the pill does).
-const links = profile.sections
-  .map((s, index) => ({ ...s, index }))
-  .filter((s) => s.id !== 'intro' && s.id !== 'contact')
-
-const signed = (value: number, digits: number, pad: number) => {
-  const body = Math.abs(value).toFixed(digits).padStart(pad, '0')
-  return `${value < 0 ? '-' : '+'}${body}`
-}
-
-export function Header() {
-  const activeId = useActiveSection(sectionIds)
+export function Header({ active }: { active: SectionId }) {
+  const down = useGoingDown()
+  const [held, setHeld] = useState(false)
+  const [pointed, setPointed] = useState<SectionId | null>(null)
   const root = useRef<HTMLElement>(null)
-  const forceHide = useRef<(() => void) | null>(null)
-  const bank = useRef<HTMLSpanElement>(null)
-  const drift = useRef<HTMLSpanElement>(null)
+  const list = useRef<HTMLElement>(null)
+  const progress = useRef<HTMLSpanElement>(null)
+  const lit = pointed ?? active
+  const [pill, setPill] = useState({ left: 0, width: 0 })
+  const [windowAt, setWindowAt] = useState(0)
+  // the window keeps showing the last sky while it closes
+  const [view, setView] = useState<SectionId>('work')
+  const peek = menu.find((s) => s.id === view) ?? menu[0]
 
-  useEffect(() => {
-    const write = () => {
-      // bank is radians in the store; degrees is what an instrument shows
-      if (bank.current) bank.current.textContent = signed((state.bank * 180) / Math.PI, 1, 4)
-      if (drift.current) drift.current.textContent = signed(state.driftX, 2, 4)
-    }
-    write()
-    return subscribeFrame(write)
-  }, [])
-
-  /**
-   * Hide on the way down, show on the way up.
-   *
-   * The store keeps scroll as eased 0–1 progress, so pixels come back from
-   * `progress x limit`. The limit is measured once and re-measured only when
-   * the track is rebuilt (resize) — never per frame, so nothing here reads
-   * layout inside the frame loop.
-   */
-  useEffect(() => {
-    const el = root.current
-    if (!el) return
-
-    let limit = 1
+  useLayoutEffect(() => {
     const measure = () => {
-      limit = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+      const link = list.current?.querySelector<HTMLElement>(`[data-id="${lit}"]`)
+      setPill((p) => (link ? { left: link.offsetLeft, width: link.offsetWidth } : { left: p.left, width: 0 }))
     }
     measure()
+    // the web font can arrive after the first measurement
+    document.fonts?.ready.then(measure)
+  }, [lit])
 
-    let hidden = isLoaderActive()
-    let direction = 0 // -1 up, +1 down, 0 undecided
-    let y = state.progress * limit
-    let anchor = state.progress * limit // where the current run of travel began
-    let previous = anchor
-    let focused = false
+  useEffect(
+    () =>
+      subscribeFrame(() => {
+        if (progress.current) progress.current.style.transform = `scaleX(${state.progress.toFixed(4)})`
+      }),
+    [],
+  )
 
-    const set = (next: boolean) => {
-      if (next === hidden) return
-      hidden = next
-      // One attribute; the stylesheet owns everything else. aria-hidden is
-      // deliberately never set — the bar stays reachable by Tab while hidden.
-      el.dataset.hidden = next ? 'true' : 'false'
-    }
-
-    const frame = () => {
-      y = state.progress * limit
-      const delta = y - previous
-      previous = y
-
-      // The takeoff owns the screen: the bar waits it out in its hidden state
-      // and comes back through its own show dissolve at the handoff, which is
-      // the same moment the rail fades in. Re-anchoring each frame means the
-      // wait cannot be mistaken for travel once it is over.
-      if (state.loader.active) {
-        anchor = y
-        direction = 0
-        set(true)
-        return
-      }
-
-      // Keyboard focus inside the bar outranks the scroll entirely.
-      if (focused || y < ALWAYS_SHOWN_ABOVE) {
-        anchor = y
-        direction = 0
-        set(false)
-        return
-      }
-
-      if (Math.abs(delta) < NOISE_FLOOR) return
-
-      // A reversal restarts the measurement, so the thresholds below are
-      // always "travel since the scroll last changed its mind".
-      const next = delta > 0 ? 1 : -1
-      if (next !== direction) {
-        direction = next
-        anchor = y
-      }
-
-      const travel = y - anchor
-      if (travel > HIDE_AFTER) set(true)
-      else if (travel < -SHOW_AFTER) set(false)
-    }
-
-    /**
-     * The CONTACT jump hides the bar itself rather than leaving it to the
-     * scroll. Travel usually does the job, but not when the jump is instant
-     * (reduced motion) or starts from CONTACT, where there is barely any
-     * travel to measure — and setting `data-hidden` from outside would leave
-     * `hidden` lying about the DOM, so the next upward scroll could not bring
-     * the bar back. Re-anchoring keeps the arrival from counting as a reversal.
-     */
-    forceHide.current = () => {
-      anchor = y
-      previous = y
-      direction = 0
-      set(true)
-    }
-
-    const onFocusIn = () => {
-      focused = true
-      frame()
-    }
-    const onFocusOut = (event: FocusEvent) => {
-      if (el.contains(event.relatedTarget as Node | null)) return
-      focused = false
-      anchor = state.progress * limit
-      direction = 0
-    }
-
-    el.addEventListener('focusin', onFocusIn)
-    el.addEventListener('focusout', onFocusOut)
-    window.addEventListener('resize', measure)
-    const unsubscribeGeometry = subscribeGeometry(measure)
-    const unsubscribeFrame = subscribeFrame(frame)
-
-    return () => {
-      el.removeEventListener('focusin', onFocusIn)
-      el.removeEventListener('focusout', onFocusOut)
-      window.removeEventListener('resize', measure)
-      unsubscribeGeometry()
-      unsubscribeFrame()
-      forceHide.current = null
-    }
-  }, [])
-
-  const go = (index: number) => () => revealSection(index)
-
-  // the bar sends itself away rather than leaving it to the scroll
-  const goContact = (event: React.MouseEvent) => goToContact(event, () => forceHide.current?.())
+  const point = (id: SectionId, link: HTMLElement) => {
+    setPointed(id)
+    setView(id)
+    const box = link.getBoundingClientRect()
+    setWindowAt(box.left + box.width / 2 - (root.current?.getBoundingClientRect().left ?? 0))
+  }
 
   return (
-    <header className="header" ref={root} data-hidden={isLoaderActive() ? 'true' : 'false'}>
-      <a className="header__mark" href="#intro" onClick={go(0)} aria-label="Harshit — back to top">
-        <svg className="header__glyph" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M8 1.5 L14 14.5 L8 11.4 L2 14.5 Z" />
-        </svg>
-        <span className="header__word">{profile.displayName}</span>
+    <header
+      ref={root}
+      className="top glass"
+      data-small={down && !held}
+      style={{ '--rim': SKY_ACCENTS[active] } as React.CSSProperties}
+      onPointerEnter={(e) => e.pointerType !== 'touch' && setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
+      onPointerMove={(e) => {
+        const box = e.currentTarget.getBoundingClientRect()
+        e.currentTarget.style.setProperty('--mx', `${e.clientX - box.left}px`)
+      }}
+      onFocus={(e) => e.target.matches(':focus-visible') && setHeld(true)}
+      onBlur={() => {
+        setHeld(false)
+        setPointed(null)
+      }}
+    >
+      <span className="glass__light" aria-hidden="true" />
+      <span className="glass__progress" ref={progress} aria-hidden="true" />
+      <a className="mark" href="#intro" aria-label={`${name}, back to top`} onClick={(e) => goToSection(e, 'intro')}>
+        <Glyph />
+        <span>{name}</span>
       </a>
-
-      <nav className="header__nav" aria-label="Sections">
-        {links.map((s) => (
-          <a
-            key={s.id}
-            href={`#${s.id}`}
-            className={`header__link${s.id === activeId ? ' header__link--active' : ''}`}
-            onClick={go(s.index)}
-            aria-current={s.id === activeId ? 'true' : undefined}
-          >
-            {s.label}
-          </a>
-        ))}
-      </nav>
-
-      <div className="header__right">
-        <div className="header__att" aria-hidden="true">
-          <span className="header__att-key">BNK</span>
-          <span className="header__att-val" ref={bank}>
-            +00.0
-          </span>
-          <span className="header__att-key">DFT</span>
-          <span className="header__att-val" ref={drift}>
-            +0.00
-          </span>
-        </div>
-
-        <a className="header__cta" href="#contact" onClick={goContact}>
+      <span className="glass__here" aria-hidden="true">
+        {sections.find((s) => s.id === active)?.label}
+      </span>
+      <div className="glass__more">
+        <nav ref={list} aria-label="Sections" onPointerLeave={() => setPointed(null)}>
+          <span
+            className="glass__pill"
+            data-on={pill.width > 0}
+            style={{ transform: `translateX(${pill.left}px)`, width: pill.width }}
+          />
+          {menu.map((s) => (
+            <a
+              key={s.id}
+              data-id={s.id}
+              data-lit={s.id === lit}
+              href={`#${s.id}`}
+              aria-current={s.id === active ? 'true' : undefined}
+              onPointerEnter={(e) => point(s.id, e.currentTarget)}
+              onFocus={(e) => e.currentTarget.matches(':focus-visible') && point(s.id, e.currentTarget)}
+              onClick={(e) => {
+                setPointed(null)
+                goToSection(e, s.id)
+              }}
+            >
+              {s.label}
+            </a>
+          ))}
+        </nav>
+        <a className="touch" href="#contact" onClick={(e) => goToContact(e)}>
           Get in touch
         </a>
       </div>
+      <div
+        className="porthole"
+        data-on={pointed !== null}
+        style={{ '--at': `${windowAt}px` } as React.CSSProperties}
+        aria-hidden="true"
+      >
+        <div className="porthole__pane">
+          {menu.map((s) => (
+            <div
+              key={s.id}
+              className="porthole__sky"
+              data-sky={s.id}
+              style={{ backgroundImage: SKY_GRADIENTS[s.id], opacity: s.id === view ? 1 : 0 }}
+            />
+          ))}
+          <Glyph />
+        </div>
+        <em>{peek.sky}</em>
+        <p className="porthole__line">{peek.peek}</p>
+      </div>
+      <FullMenu active={active} />
     </header>
   )
 }

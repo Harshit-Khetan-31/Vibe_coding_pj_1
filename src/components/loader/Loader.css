@@ -33,11 +33,6 @@
   background: var(--bg);
 }
 
-/* The instruments belong on top of the runway, not under it. */
-body[data-loader] .hud {
-  z-index: 71;
-}
-
 .loader__count {
   position: absolute;
   left: 50%;

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { SKY_GRADIENTS } from '../../flight/skies'
-import { goToSection } from '../../flight/travel'
-import { getLenis } from '../../hooks/useLenis'
-import { sections } from './shared'
+import { SKY_GRADIENTS } from '../flight/skies'
+import { goToSection } from '../flight/travel'
+import { getLenis } from '../hooks/useLenis'
+import { sections } from '../content/sections'
+import './FullMenu.css'
 
 /**
  * Every section by name, at full size, each over its own sky. A native dialog,
  * so the focus trap and Escape are the browser's.
  */
-export function FullMenu({ active, label = 'Menu' }: { active: string; label?: string }) {
+export function FullMenu({ active }: { active: string }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [shown, setShown] = useState(active)
 
@@ -26,7 +27,7 @@ export function FullMenu({ active, label = 'Menu' }: { active: string; label?: s
   return (
     <>
       <button type="button" className="menu-button" onClick={open}>
-        {label}
+        Menu
         <span className="menu-button__bars" aria-hidden="true" />
       </button>
       <dialog ref={dialog} className="fullmenu" aria-label="Menu" onClose={() => getLenis()?.start()}>

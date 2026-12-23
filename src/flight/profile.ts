@@ -73,8 +73,6 @@ export type PhaseDef = {
 /** Keyframed instrument values. Every HUD number is a function of progress. */
 export type ValueKey = { at: Anchor; v: number }
 
-export type WaypointDef = { at: Anchor; code: string; label: string }
-
 /**
  * Phase boundaries are anchors too, so the flight and the DOM can never drift.
  *
@@ -89,15 +87,6 @@ export const PHASES: PhaseDef[] = [
   { id: 'TURBULENCE', label: 'TURBULENCE', section: 3, from: { s: 3, u: 0.06 }, to: { s: 4, u: 0.04 } },
   { id: 'DESCENT', label: 'DESCENT', section: 4, from: { s: 4, u: 0.04 }, to: { s: 5, u: 0.2 } },
   { id: 'TOUCHDOWN', label: 'TOUCHDOWN', section: 5, from: { s: 5, u: 0.2 }, to: { s: 5, u: 0.82 } },
-]
-
-export const WAYPOINTS: WaypointDef[] = [
-  { at: { s: 1, u: 0.03 }, code: 'WP01', label: 'PROJECTS' },
-  { at: { s: 2, u: 0.05 }, code: 'WP02', label: 'ACHIEVEMENTS' },
-  { at: { s: 3, u: 0.06 }, code: 'WP03', label: 'WEATHER AHEAD' },
-  { at: { s: 4, u: 0.05 }, code: 'WP04', label: 'CLEAR SKIES' },
-  { at: { s: 5, u: 0.1 }, code: 'WP05', label: 'RUNWAY IN SIGHT' },
-  { at: { s: 5, u: 0.82 }, code: 'TDZ', label: 'TOUCHDOWN' },
 ]
 
 /** Altitude, feet. */

@@ -1,0 +1,131 @@
+/* The phone's menu: every section at full size, over its own sky. */
+
+.menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: 999px;
+  color: var(--title);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.menu-button__bars {
+  width: 20px;
+  height: 8px;
+  border-block: 2px solid currentColor;
+  transition: height var(--dur-fast) var(--ease-ui);
+}
+
+.menu-button:hover .menu-button__bars {
+  height: 12px;
+}
+
+.fullmenu {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: var(--space-16) clamp(1.5rem, 8vw, 8rem) var(--space-8);
+  border: 0;
+  overflow: hidden auto;
+  color: var(--title);
+  background: var(--ink);
+  opacity: 0;
+  transition:
+    opacity 0.35s ease,
+    display 0.35s allow-discrete,
+    overlay 0.35s allow-discrete;
+}
+
+.fullmenu[open] {
+  display: flex;
+  align-items: center;
+  opacity: 1;
+}
+
+@starting-style {
+  .fullmenu[open] {
+    opacity: 0;
+  }
+}
+
+.fullmenu__sky {
+  position: fixed;
+  inset: 0;
+  transition: opacity 0.6s ease;
+}
+
+/* the names have to read over the brightest of them */
+.fullmenu__sky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, rgb(9 11 32 / 0.8), rgb(9 11 32 / 0.62) 60%, rgb(9 11 32 / 0.25));
+}
+
+.fullmenu__close {
+  position: fixed;
+  top: var(--space-4);
+  right: var(--space-8);
+  z-index: 1;
+  background: rgb(9 12 34 / 0.62);
+}
+
+.fullmenu ul {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fullmenu a {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, min(9vw, 12.5vh), 7.5rem);
+  font-weight: 800;
+  line-height: 1.02;
+  text-decoration: none;
+  color: var(--title);
+  transition:
+    transform var(--dur-base) var(--ease-ui),
+    color var(--dur-fast) ease;
+}
+
+.fullmenu a[data-on='true'] {
+  color: var(--glow);
+  transform: translateX(0.18em);
+}
+
+.fullmenu__time {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: var(--text-lead);
+  font-weight: 400;
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.fullmenu a[data-on='true'] .fullmenu__time {
+  opacity: 1;
+}
+
+.fullmenu :focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fullmenu,
+  .fullmenu * {
+    transition-duration: 0.01s !important;
+  }
+}

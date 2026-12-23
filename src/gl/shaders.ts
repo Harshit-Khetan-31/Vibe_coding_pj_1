@@ -44,9 +44,10 @@ export const CLOUDS = /* glsl */ `
 
   void main() {
     vec3 d = ray(vUv);
-    // interleaved gradient noise: breaks the step banding, and is smooth enough
-    // that the composite's blur removes it completely
-    float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    // four start depths in a 2x2 tile: breaks the step banding, and the 1-2-1
+    // blur in the composite averages a 2x2 tile out exactly
+    vec2 tile = mod(floor(gl_FragCoord.xy), 2.0);
+    float jitter = (abs(tile.x - tile.y) * 2.0 + tile.y + 0.5) * 0.25;
     float phase = pow(max(dot(d, uSun), 0.0), 10.0);
 
     float through = 1.0;
@@ -143,12 +144,12 @@ export const COMPOSITE = /* glsl */ `
     col = mix(col, vec3(1.0, 0.985, 0.94),
       smoothstep(0.99972, 0.99982, c) * min(1.0, uGlow) * smoothstep(-0.002, 0.002, d.y));
 
-    // a small gaussian: wide enough to dissolve the marching noise entirely
+    // a small gaussian: one texel apart, where it cancels the marching noise
     vec4 cloud = vec4(0.0);
     for (int x = -1; x <= 1; x++)
       for (int y = -1; y <= 1; y++) {
         vec2 o = vec2(float(x), float(y));
-        cloud += texture2D(uClouds, vUv + uTexel * o * 1.6) * (0.25 / ((1.0 + abs(o.x)) * (1.0 + abs(o.y))));
+        cloud += texture2D(uClouds, vUv + uTexel * o) * (0.25 / ((1.0 + abs(o.x)) * (1.0 + abs(o.y))));
       }
     col = col * cloud.a + cloud.rgb;
     col += vec3(0.10, 0.12, 0.17) * uFlash;

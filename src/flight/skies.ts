@@ -102,3 +102,13 @@ const gradient = (d: DayDef) =>
 export const SKY_GRADIENTS = Object.fromEntries(
   Object.entries(DAY_BY_SECTION).map(([id, d]) => [id, gradient(d)]),
 ) as Record<SectionId, string>
+
+/** One clear colour per sky, for the trail on the route and the rim of the header. */
+export const SKY_ACCENTS: Record<SectionId, string> = {
+  intro: '#ffc08a',
+  work: '#8fcbff',
+  achievements: '#ffdf8f',
+  experiments: '#a9bccd',
+  about: '#ff9466',
+  contact: '#a3a8ff',
+}

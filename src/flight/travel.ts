@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react'
 import { SECTION_IDS, type SectionId } from './profile'
-import { isReducedMotion, revealSection } from './store'
+import { getTrack, isReducedMotion, revealSection, state } from './store'
 import { getLenis } from '../hooks/useLenis'
 
 /** Flying to a section from a menu, rather than cutting to it. */
@@ -70,4 +70,35 @@ export function goToSection(event: MouseEvent, id: SectionId) {
   revealSection(SECTION_IDS.indexOf(id))
   history.replaceState(null, '', `${window.location.search}#${id}`)
   travel(section, 0)
+}
+
+/* ---- the page as a route -------------------------------------------------- */
+
+/** Scroll position of each stop. The last is the end of the page, where the flight ends. */
+function stops(): number[] {
+  const layout = getTrack()?.layout
+  if (!layout) return [0, 1]
+  const last = layout.sections.length - 1
+  return layout.sections.map((s, i) => (i === last ? layout.limit : Math.min(s.top, layout.limit)))
+}
+
+/** How far along the route the page is, 0-1, with the stops evenly spaced. */
+export function routeAt(): number {
+  const at = stops()
+  const y = state.progress * at[at.length - 1]
+  for (let i = 1; i < at.length; i++) {
+    if (y <= at[i]) return (i - 1 + (y - at[i - 1]) / Math.max(1, at[i] - at[i - 1])) / (at.length - 1)
+  }
+  return 1
+}
+
+/** The other way round: put the page at a point on the route. */
+export function flyTo(t: number) {
+  const at = stops()
+  const u = Math.min(1, Math.max(0, t)) * (at.length - 1)
+  const i = Math.min(at.length - 2, Math.floor(u))
+  const y = at[i] + (at[i + 1] - at[i]) * (u - i)
+  const lenis = getLenis()
+  if (lenis) lenis.scrollTo(y, { immediate: true })
+  else window.scrollTo({ top: y, behavior: 'auto' })
 }

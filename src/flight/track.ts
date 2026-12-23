@@ -2,7 +2,6 @@ import {
   ALTITUDE_KEYS,
   PHASES,
   SPEED_KEYS,
-  WAYPOINTS,
   type PhaseId,
   type ValueKey,
 } from './profile'
@@ -25,12 +24,6 @@ export type ResolvedPhase = {
   section: number
   start: number
   end: number
-}
-
-export type ResolvedWaypoint = {
-  code: string
-  label: string
-  progress: number
 }
 
 type Keyed = { p: number; v: number }
@@ -71,7 +64,6 @@ export class Track {
   /** where the aircraft flies: the serpentine, resolved onto this layout */
   readonly route: Route
   readonly phases: ResolvedPhase[]
-  readonly waypoints: ResolvedWaypoint[]
   private readonly altitude: Keyed[]
   private readonly speed: Keyed[]
 
@@ -92,12 +84,6 @@ export class Track {
       this.phases[0].start = 0
       this.phases[this.phases.length - 1].end = 1
     }
-
-    this.waypoints = WAYPOINTS.map((w) => ({
-      code: w.code,
-      label: w.label,
-      progress: anchorProgress(layout, w.at.s, w.at.u),
-    }))
 
     this.altitude = resolveKeys(layout, ALTITUDE_KEYS)
     this.speed = resolveKeys(layout, SPEED_KEYS)

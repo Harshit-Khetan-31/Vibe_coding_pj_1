@@ -10,11 +10,10 @@ import type { Track } from './track'
  * Since Phase 2A the store no longer knows where the aircraft is: there is no
  * route and no screen position here. The 3D layer reads `progress`, `velocity`,
  * `sectionIndex` and `throttle`, flies itself, and writes its resulting attitude
- * back through `setAttitude` so the HUD reports the real aircraft rather than a
- * second, parallel simulation.
+ * back through `setAttitude`.
  *
- * React is deliberately kept out of the frame loop: it re-renders only when the
- * phase index changes, or when the track is rebuilt on resize.
+ * React is deliberately kept out of the frame loop: it re-renders only when a
+ * section is revealed or the loader ends.
  */
 
 export type FlightState = {
@@ -35,8 +34,6 @@ export type FlightState = {
   heading: number
   bank: number
 
-  /** index into track.waypoints, or -1 */
-  waypointIndex: number
   /** 0–1 envelope over the turbulence phase */
   turbulence: number
   /** 0–1, ramps up when nothing has been touched */
@@ -98,9 +95,6 @@ const IDLE_DELAY = 1.4 // seconds of no scroll and no pointer
 const IDLE_RISE = 1.2
 const IDLE_FALL = 0.3
 
-const WAYPOINT_LEAD = 0.045
-const WAYPOINT_TRAIL = 0.018
-
 export const state: FlightState = {
   progress: 0,
   velocity: 0,
@@ -111,7 +105,6 @@ export const state: FlightState = {
   speed: 0,
   heading: 0,
   bank: 0,
-  waypointIndex: -1,
   turbulence: 0,
   idle: 0,
   pointerX: 0,
@@ -133,11 +126,9 @@ export const state: FlightState = {
 const frameListeners = new Set<Listener>()
 const loaderListeners = new Set<Listener>()
 const revealListeners = new Set<Listener>()
-const phaseListeners = new Set<Listener>()
 const geometryListeners = new Set<Listener>()
 
 let track: Track | null = null
-let geometryVersion = 0
 
 let scroll = 0
 let scrollLimit = 1
@@ -157,23 +148,9 @@ export function subscribeFrame(fn: Listener): () => void {
   return () => frameListeners.delete(fn)
 }
 
-/** For React. Fires only when the phase index actually changes. */
-export function subscribePhase(fn: Listener): () => void {
-  phaseListeners.add(fn)
-  return () => phaseListeners.delete(fn)
-}
-
-export function getPhaseIndex(): number {
-  return state.phaseIndex
-}
-
 export function subscribeGeometry(fn: Listener): () => void {
   geometryListeners.add(fn)
   return () => geometryListeners.delete(fn)
-}
-
-export function getGeometryVersion(): number {
-  return geometryVersion
 }
 
 export function getTrack(): Track | null {
@@ -376,7 +353,6 @@ export function isReducedMotion(): boolean {
 
 export function setTrack(next: Track) {
   track = next
-  geometryVersion++
   turbulencePhaseIndex = -1
   snapNext = true
   resolve(0, true)
@@ -476,10 +452,7 @@ function resolve(dt: number, immediate: boolean) {
   /* phase + section ------------------------------------------------------- */
   const phaseIndex = track.phaseIndexAt(state.progress)
   state.sectionIndex = track.sectionIndexAt(state.progress)
-  if (phaseIndex !== state.phaseIndex) {
-    state.phaseIndex = phaseIndex
-    phaseListeners.forEach((fn) => fn())
-  }
+  state.phaseIndex = phaseIndex
 
   /* turbulence ------------------------------------------------------------ */
   if (turbulencePhaseIndex < 0) {
@@ -519,16 +492,4 @@ function resolve(dt: number, immediate: boolean) {
     revealVersion++
     revealListeners.forEach((fn) => fn())
   }
-
-  /* waypoints -------------------------------------------------------------- */
-  let active = -1
-  const waypoints = track.waypoints
-  for (let i = 0; i < waypoints.length; i++) {
-    const delta = state.progress - waypoints[i].progress
-    if (delta > -WAYPOINT_LEAD && delta < WAYPOINT_TRAIL) {
-      active = i
-      break
-    }
-  }
-  state.waypointIndex = active
 }

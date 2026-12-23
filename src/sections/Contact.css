@@ -200,8 +200,6 @@
 @media (max-width: 768px) {
   .section.section--contact {
     min-height: 135svh;
-    /* clear of the section ruler along the bottom edge */
-    padding-bottom: 5.5rem;
   }
 
   .contact__columns {

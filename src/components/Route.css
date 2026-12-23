@@ -1,0 +1,225 @@
+/* The page as a route: six stops, a small aircraft you can pick up and fly, and a
+   trail in the colours of the day it has flown through. */
+
+.route {
+  position: fixed;
+  left: var(--space-6);
+  z-index: var(--z-nav);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: 550;
+  color: var(--title);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.route__map {
+  position: relative;
+  height: min(58vh, 520px);
+  aspect-ratio: 44 / 520;
+}
+
+.route svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+}
+
+.route__top {
+  pointer-events: none;
+}
+
+.route__grab {
+  pointer-events: auto;
+  fill: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.route__ring {
+  fill: rgb(255 203 125 / 0.28);
+  transform: scale(0);
+  transition: transform var(--dur-fast) var(--ease-ui);
+}
+
+.route__plane:hover .route__ring {
+  transform: scale(1);
+}
+
+.route[data-held='true'] .route__ring {
+  transform: scale(1.3);
+}
+
+.route[data-held='true'],
+.route[data-held='true'] * {
+  cursor: grabbing;
+}
+
+.route__craft {
+  fill: var(--title);
+  filter: drop-shadow(0 1px 3px rgb(4 6 22 / 0.7));
+}
+
+.route__line {
+  stroke: rgb(253 250 243 / 0.5);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+
+.route__flown,
+.route__casing {
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+/* a dark edge, or the trail vanishes into the sky it is named after */
+.route__casing {
+  stroke: rgb(9 12 34 / 0.55);
+  stroke-width: 6;
+}
+
+/* the trail brightens and widens with speed */
+.route__flown {
+  stroke-width: calc(3px + var(--push, 0) * 2.5px);
+}
+
+.route__stop {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  color: inherit;
+  text-decoration: none;
+  margin: -16px 0 0 -16px;
+  text-shadow: var(--text-scrim-strong);
+}
+
+.route__stop i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 11.5px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--title);
+  transition:
+    transform var(--dur-fast) var(--ease-ui),
+    background var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
+}
+
+.route__stop[data-passed='true'] i {
+  background: var(--sky);
+  box-shadow: 0 0 0 2px var(--sky);
+}
+
+.route__stop:hover i {
+  transform: scale(1.4);
+}
+
+.route__stop span {
+  padding: 0.2em 0.7em;
+  border-radius: 999px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition:
+    opacity var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-ui);
+}
+
+.route:hover .route__stop span,
+.route__stop:focus-visible span,
+.route__stop[aria-current] span {
+  opacity: 1;
+  transform: none;
+}
+
+.route__stop[aria-current] span {
+  opacity: 1;
+  transform: none;
+}
+
+/* the plane is parked on this one, so the dot would only fight it */
+.route__stop[aria-current] i {
+  opacity: 0;
+}
+
+.route__stop[aria-current] span {
+  color: var(--glow);
+}
+
+/* the day sky is too bright to hold these on shadow alone */
+.route__stop span,
+.route__height {
+  background: rgb(9 12 34 / 0.62);
+}
+
+.route__stop:hover span {
+  color: var(--ink);
+  background: var(--glow);
+  text-shadow: none;
+}
+
+.route__height {
+  width: max-content;
+  padding: 0.2em 0.7em;
+  margin-left: -4px;
+  border-radius: 999px;
+  margin-top: var(--space-4);
+  font-variant-numeric: tabular-nums;
+  text-shadow: var(--text-scrim-strong);
+}
+
+.route__stop em {
+  margin-left: 0.4em;
+  font-family: var(--font-serif);
+  font-size: 1.125em;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.route__stop:not(:hover, :focus-visible) em {
+  display: none;
+}
+
+.route__hint {
+  position: absolute;
+  top: 100%;
+  margin-top: var(--space-2);
+  padding-left: 0.4em;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.125rem;
+  font-weight: 400;
+  white-space: nowrap;
+  color: var(--glow);
+  text-shadow: var(--text-scrim-strong);
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.route:hover .route__hint {
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  .route {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route,
+  .route * {
+    animation: none !important;
+    transition-duration: 0.01s !important;
+  }
+}
