@@ -288,4 +288,4 @@ Reference sites and ideas are in `references/REFERENCES.md`. In this order:
 7. **Ship:** share image and metadata, real-phone test.
 
 Deploying: Vercel is connected to the GitHub repo. A branch push makes a preview; `main` is production
-(https://vibe-coding-pj-1.vercel.app).
+(https://harshit-khetan.vercel.app).
