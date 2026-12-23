@@ -1,32 +1,57 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Preload, useProgress } from '@react-three/drei'
-import { ACESFilmicToneMapping, Mesh } from 'three'
+import { ACESFilmicToneMapping, BackSide } from 'three'
 import { failLoader, setLoadPart } from '../flight/store'
-import { CloudField } from './CloudField'
-import { Effects } from './Effects'
 import { Plane } from './Plane'
-import { SkyDome, SunDisc } from './Sky'
-import {
-  CAMERA_Z,
-  FOG_COLOR,
-  FOG_FAR,
-  FOG_NEAR,
-  FOV,
-} from './config'
+import { Daylight, RunwayLights, Sky } from './Sky'
+import { CAMERA_Z, FOV } from './config'
 
 /**
  * The world. One canvas, fixed behind the DOM, never interactive.
  *
- * The camera is stationary by design — every sense of speed comes from the
- * cloud field moving past it (see CloudField.tsx). The same golden-hour dome is
- * used twice: once as the background, and once baked into an environment map so
- * the aircraft is lit by the sky it is actually flying in rather than by studio
- * lights that happen to look similar.
- *
- * Tone mapping is ACES Filmic on the renderer itself, not in the effect chain —
- * see Effects.tsx for why.
+ * The camera is stationary by design: every sense of speed comes from the sky
+ * moving past it. There is no post-processing — the glow is in the sky's own
+ * shader and in the light sprites — so the canvas keeps its native antialiasing.
  */
+
+/**
+ * What the paint reflects: a pale sky over a dim floor with a bright band where
+ * they meet. Deliberately colourless, because it is baked once and the day is
+ * not; the time of day reaches the aircraft through its lights instead.
+ */
+const REFLECT_VERTEX = /* glsl */ `
+  varying vec3 vDir;
+  void main() {
+    vDir = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+const REFLECT_FRAGMENT = /* glsl */ `
+  varying vec3 vDir;
+  void main() {
+    float y = normalize(vDir).y;
+    vec3 c = mix(vec3(0.16, 0.17, 0.2), vec3(0.5, 0.57, 0.7), smoothstep(-0.15, 0.25, y));
+    c += vec3(1.0, 0.95, 0.88) * exp(-y * y * 60.0) * 0.9;
+    c += vec3(0.9) * smoothstep(0.75, 0.95, y);
+    gl_FragColor = vec4(c, 1.0);
+  }
+`
+
+function Reflections() {
+  return (
+    <Environment frames={1} resolution={128} background={false}>
+      <mesh>
+        <sphereGeometry args={[10, 32, 24]} />
+        <shaderMaterial
+          vertexShader={REFLECT_VERTEX}
+          fragmentShader={REFLECT_FRAGMENT}
+          side={BackSide}
+        />
+      </mesh>
+    </Environment>
+  )
+}
 
 /**
  * The loader's two remaining signals, reported from inside the chunk that
@@ -77,49 +102,32 @@ function WorldReady() {
 }
 
 export default function Scene({ frameloop }: { frameloop: 'always' | 'never' }) {
-  // GodRays needs the sun mesh, and the sun mesh only exists after the first
-  // commit — so the chain waits a frame for it rather than guessing
-  const [sun, setSun] = useState<Mesh | null>(null)
-
   return (
     <>
       <LoadProgress />
       <Canvas
-      frameloop={frameloop}
-      shadows
-      dpr={[1, 1.75]}
-      gl={{
-        antialias: true,
-        powerPreference: 'high-performance',
-        alpha: false,
-        toneMapping: ACESFilmicToneMapping,
-        toneMappingExposure: 1,
-      }}
-      camera={{ fov: FOV, near: 0.1, far: 500, position: [0, 0, CAMERA_Z] }}
-    >
-      <fog attach="fog" args={[FOG_COLOR, FOG_NEAR, FOG_FAR]} />
-      <SkyDome />
-      <SunDisc ref={setSun} />
+        frameloop={frameloop}
+        dpr={[1, 1.5]}
+        gl={{
+          antialias: true,
+          powerPreference: 'high-performance',
+          alpha: false,
+          toneMapping: ACESFilmicToneMapping,
+          toneMappingExposure: 1.05,
+        }}
+        camera={{ fov: FOV, near: 0.1, far: 500, position: [0, 0, CAMERA_Z] }}
+      >
+        {/* first, so everything after it reads this frame's sky */}
+        <Daylight />
+        <Sky />
+        <RunwayLights />
 
-      {/* the sky's own bounce; the key light rides with the aircraft, in
-          Plane.tsx, so its shadow map stays wrapped round it. The ground
-          half of the hemisphere is lavender-slate, which is what keeps the
-          shadowed side of every cloud violet instead of brown. */}
-      <hemisphereLight args={['#ffc894', '#95808f', 0.62]} />
-
-      <Suspense fallback={null}>
-        {/* frames={1}: the sky never changes, so bake it once and stop */}
-        <Environment frames={1} resolution={128} background={false} environmentIntensity={0.95}>
-          <SkyDome />
-        </Environment>
-        <Plane />
-        <Preload all />
-        <WorldReady />
-      </Suspense>
-
-      <CloudField />
-
-      <Effects sun={sun} />
+        <Suspense fallback={null}>
+          <Reflections />
+          <Plane />
+          <Preload all />
+          <WorldReady />
+        </Suspense>
       </Canvas>
     </>
   )

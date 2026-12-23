@@ -13,18 +13,19 @@ Orage Studio (console/HUD details, windowed media), Active Theory (WebGL work ga
 Not a 3D website with some text on it. Editorial typography carries the content; one persistent world behind it changes state as you scroll. That world is a flight: the page is a single flight profile, and the **aircraft** is the persistent object — it replaces the abstract "artifact" this spec originally described.
 
 ```
-INTRO       dark, almost empty → the aircraft sits on a runway line, instruments boot
-            → takeoff roll, rotation, climb; the qualities list reveals as it climbs
-WORK        giant type at cruise; projects are waypoints the flight passes
-EXPERIMENTS turbulence — the path goes noisy, the airframe jitters, instruments flicker
-ABOUT       descent; everything slows, calm and sparse
-CONTACT     touchdown; the contrail cuts and the world fades — a deliberate ending
+INTRO         dawn      climb, gear still down
+PROJECTS      day       cruise over fields; opening a project sends the aircraft further off
+ACHIEVEMENTS  afternoon pointing at a result makes it roll
+LEARNINGS     storm     rain, turbulence, soft lightning
+ABOUT         sunset    calm and sparse
+CONTACT       night     through the camera, then the lit runway: a deliberate ending
 ```
-Since Phase 2A the flight is real 3D and the route is invisible: no drawn path, no waypoint markers. The aircraft is a glTF model flying in a dusk sky. Since Phase 2C it **never parks**: one continuous sinusoidal serpentine runs down the whole page, weaving left ↔ right and gently up ↕ down, so the aeroplane is always flying and the page has one long S through it. Facing follows travel: scrolling down it flies **toward** the viewer (three-quarter front, propeller turning), scrolling up it flies **away** (three-quarter rear, tail toward you), and the nose leads along the curve so it is never a flat side profile. A sustained reversal turns it through 180° in a little under a second. Bank comes from the path's own curvature, pitch from its climb rate. Idle is a gentle hover and nothing else. Scroll progress drives altitude, so every HUD number is a function of it and never arbitrary.
+Since Phase 2A the flight is real 3D and the route is invisible: no drawn path, no waypoint markers. The aircraft is a glTF model flying through one full day. Since Phase 2C it **never parks**: one continuous sinusoidal serpentine runs down the whole page, weaving left ↔ right and gently up ↕ down, so the aeroplane is always flying and the page has one long S through it. Facing follows travel: scrolling down it flies **toward** the viewer (three-quarter front, propeller turning), scrolling up it flies **away** (three-quarter rear, tail toward you), and the nose leads along the curve so it is never a flat side profile. A sustained reversal turns it through 180° in a little under a second. Bank comes from the path's own curvature, pitch from its climb rate. Idle is a gentle hover and nothing else. Scroll progress drives altitude, so every HUD number is a function of it and never arbitrary.
 
 ## Sections (in order)
-`01 INTRO` · `02 WORK` · `03 EXPERIMENTS` · `04 ABOUT` · `05 CONTACT` (+ `/work/:slug` detail pages)
-- WORK: each project has number, title, category, short description, technology, link. Editorial/spatial list, no cards. Projects appear progressively.
+`01 INTRO` · `02 PROJECTS` (id `work`) · `03 ACHIEVEMENTS` · `04 LEARNINGS` (id `experiments`) · `05 ABOUT` · `06 CONTACT`. One page; no detail routes.
+- PROJECTS: rows that expand in place, each with a hash address and a lazy working demo (`src/components/demos`). No cards.
+- ACHIEVEMENTS: results large, participation small.
 - EXPERIMENTS: small, lightweight interactive pieces (01 particles, 02 physics, 03 type, …). Never a giant WebGL app.
 - ABOUT: personal and factual only (engineering, robotics, film, experiments; "some work, some doesn't"). Large type, lots of negative space.
 - CONTACT: email, GitHub, LinkedIn, Instagram (optional). Extremely large type, minimal footer.
@@ -49,7 +50,7 @@ src/
   sections/         # Intro, Work, Experiments, About, Contact
   flight/           # profile.ts (the flight as data), track.ts (progress -> phase/section), store.ts (one rAF loop)
   flight/route.ts   # the serpentine + the finale window, in closed form over progress
-  gl/               # World.tsx (lazy canvas + fallback), Scene.tsx (sky/light/fog), Plane.tsx, Propeller.tsx, CloudField.tsx
+  gl/               # World.tsx (lazy canvas + fallback), Scene.tsx (sky/light/fog), Plane.tsx, Propeller.tsx, Sky.tsx, shaders.ts, daycycle.ts
   hooks/            # useLenis, useSectionState, useReducedMotion, useIsTouch
   pages/            # Home.tsx, Project.tsx
 public/fonts/       # self-hosted woff2 (see FONTS.md)
@@ -57,8 +58,8 @@ public/media/       # webp/avif images, mp4 + webm videos, posters
 ```
 
 ## Design system
-- Colors: `--bg #070708`, `--fg #ECEAE4` (off-white), `--dim #7A7873`, `--line rgb(236 234 228 / .1)`, `--accent #4B63FF` (one accent, used rarely: active state, focus, one key word per view at most)
-- Type: `Big Shoulders Display` (giant editorial headlines, tight tracking), `Inter Tight` (body), `Departure Mono` (small HUD/meta only: coordinates, counters, indexes). Self-host woff2 and preload.
+- Colors: `--bg #070708`, `--fg #ECEAE4` (off-white), `--dim #7A7873`, `--line rgb(236 234 228 / .1)`, `--title` (headlines), `--glow` (warm highlight), `--accent #4B63FF` ( used rarely: active state, focus, one key word per view at most)
+- Type: `Big Shoulders Display` (giant editorial headlines, tight tracking), `Inter Tight` (body), `Instrument Serif` italic (the one line under each headline), `Departure Mono` (HUD instruments only, hidden on phones). Self-host woff2 and preload.
 - Layout: asymmetric editorial grid (12 columns, generous margins), large-scale type, deliberate negative space, a subtle film grain overlay, depth from the 3D layer.
 - HUD details, used sparingly: section index `02 / WORK`, a small cursor XY readout on desktop, coordinate tags on media frames, a short console-style boot line on first load (at most 1.5s, skippable).
 - Motion: restrained. One orchestrated moment per section. Headlines use line-mask reveals; mono labels decode/scramble. Eases `expo.out` (UI) and `power3.inOut` (world transitions). No fade-up on everything, no SaaS cards, no gradient blobs, no emoji icons.
@@ -66,7 +67,7 @@ public/media/       # webp/avif images, mp4 + webm videos, posters
 ## Rules
 - Content only in `src/content/*`. Missing data → typed placeholder marked `// TODO`. Never invent achievements.
 - One fixed canvas behind the DOM. World state is driven by the active section (`useSectionState`) and interpolated, never swapped abruptly. DOM media that needs shader effects registers its rect so GL planes follow it.
-- The site must feel intentional with the 3D disabled (fallback: a painted dusk gradient and a still aircraft glyph — `src/gl/SkyFallback.tsx`).
+- The site must feel intentional with the 3D disabled (fallback: a painted gradient per section and a still aircraft glyph — `src/gl/SkyFallback.tsx`).
 - Performance: 60fps on a mid laptop, LCP < 2.5s, initial JS < 250KB gz (three.js lazy-loaded), DPR capped at 1.75, pause rendering when the tab is hidden, dispose GL resources on unmount, lazy-load experiments only when in view.
 - Mobile/touch: simplified world (fewer particles, cheaper shaders), no cursor effects, native scroll, video posters.
 - `prefers-reduced-motion`: no boot sequence, no scroll-driven distortion, world stays static, fades only.
@@ -84,9 +85,9 @@ public/media/       # webp/avif images, mp4 + webm videos, posters
 
 ## Plan
 Build order and architecture live in PLAN.md. Read only the phase you are asked for.
-Sections: 01 INTRO, 02 WORK, 03 EXPERIMENTS, 04 ABOUT, 05 CONTACT. The "qualities" list sits inside INTRO (no extra section).
-There is **no visible flight path**. The aircraft flies freely in a realistic 3D dusk sky (Phase 2A):
-one lazy R3F canvas behind the DOM, drei `<Sky>` at dusk, three parallax cloud layers that stream past.
+There is **no visible flight path**. The aircraft flies freely in a raymarched sky that
+moves through one day: one lazy R3F canvas behind the DOM, palettes in `src/flight/skies.ts`, clouds in a
+low-resolution target that steps down on slow machines (`CLOUD_SCALES`).
 The world moves, the camera does not. All motion is critically damped springs — never keyframes — so
 nothing snaps on a fast flick or a reversed scroll.
 `src/flight/store.ts` stays the single source of truth (progress, velocity, phase, section, reveals);
@@ -117,7 +118,7 @@ Phase 2C (current):
 - **Text over the sky.** No scrims. Contrast comes from `--text-scrim` text-shadows plus one
   edgeless full-width gradient band per section, masked to zero at both ends so it has no shape.
   Reveal transforms stay `translate3d` in both states, which keeps the type on its own layer with
-  grayscale antialiasing — subpixel AA was fringing the headlines. Bloom sits above everything but
-  the sun disc, and the god rays are weaker, so nothing rings.
-- **Reduced motion.** The canvas is never mounted; the painted-dusk fallback stands in. If it ever
+  grayscale antialiasing. There is no
+  postprocessing pass; the sun's glow is in the sky shader.
+- **Reduced motion.** The canvas is never mounted; the painted fallback stands in. If it ever
   is, `isReducedMotion()` zeroes the weave and the aircraft holds a calm pose.

@@ -13,66 +13,8 @@
 .section.section--contact {
   min-height: 160svh;
   justify-content: flex-end;
-  gap: var(--space-16);
-  padding-bottom: var(--space-16);
-
-  /* Ink, not off-white. Everything below inherits it, and the shared rules in
-     Section.css (`.section__eyebrow`, `.section__title`) pick it up too because
-     the tokens they read are re-pointed here rather than overridden per rule —
-     one place to change, no selector duplication.
-
-     `color` has to be set as well as the tokens: the page's text colour is
-     inherited from `body`, where `--fg` already resolved to off-white, so
-     re-pointing the variable alone would never reach it. */
-  color: var(--ink);
-  --fg: var(--ink);
-  --dim: var(--ink-dim);
-  --fg-soft: var(--ink);
-  --title-fill: linear-gradient(var(--ink), var(--ink));
-  --title-glint: transparent;
-  --line: var(--ink-line);
-  --line-strong: var(--ink-line-strong);
-  --text-scrim: var(--text-halo);
-  --text-scrim-strong: var(--text-halo);
-  --accent: var(--accent-ink);
-}
-
-/* The readability band inverts with the type. Everywhere else it is a dark
-   veil that buys light text its contrast; under ink it would do the opposite,
-   dimming the one thing the glyphs are read against. Same geometry as
-   Section.css — full-width, no edge — just carrying light instead of dark.
-
-   It also carries more weight here than elsewhere, because "the bright sky"
-   is only half the story: the finale is a close-up, so for much of it the
-   backdrop behind this text is the aircraft itself. Measured over the frame,
-   the sky behind CONTACT runs to ~0.70 relative luminance and the shadowed
-   fuselage down to ~0.09 — a range no single text colour spans on its own.
-   The band is what puts a floor under the dark end; the halo does the rest. */
-.section.section--contact::before {
-  background: linear-gradient(
-    to right,
-    rgb(255 244 232 / 0.62) 0%,
-    rgb(255 244 232 / 0.48) 38%,
-    rgb(255 244 232 / 0.2) 68%,
-    rgb(255 244 232 / 0.06) 100%
-  );
-  /* Section.css fades its band out over the bottom quarter of the box so it
-     never meets the next section. CONTACT has no next section — it ends the
-     document — and that fade lands exactly on the footer, which is why the
-     credit line was the one thing the band could not reach. Fading in at the
-     top only keeps the one edge that still has something to hide. */
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 100%);
-  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 100%);
-}
-
-.section.section--contact[data-side='right']::before {
-  background: linear-gradient(
-    to left,
-    rgb(255 244 232 / 0.62) 0%,
-    rgb(255 244 232 / 0.48) 38%,
-    rgb(255 244 232 / 0.2) 68%,
-    rgb(255 244 232 / 0.06) 100%
-  );
+  gap: var(--space-8);
+  padding-bottom: var(--space-8);
 }
 
 /* The reveal: rises into place over the spinning propeller as it fills the
@@ -102,14 +44,6 @@
   transition: none;
 }
 
-.section__inner > .contact-rise:nth-child(2) {
-  margin-top: var(--space-4);
-}
-
-.section__inner > .contact-rise:nth-child(3) {
-  margin-top: var(--space-6);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .contact-rise {
     transform: none;
@@ -127,92 +61,106 @@
   outline: none;
 }
 
-/* Everything at mono scale takes the tight halo. Grouped rather than repeated
-   per rule so there is one list to add to when something small joins CONTACT. */
-.section--contact .section__eyebrow,
-.contact__socials a,
-.contact__clock,
-.contact__footer span,
-.contact__email .contact__copied {
-  text-shadow: var(--text-halo-tight);
-}
-
-/* The section number is the smallest type in CONTACT and sits highest, where
-   the propeller hub is darkest behind it. Ink rather than ink-dim: at that
-   size even the tight halo cannot carry the dimmed tone to 4.5:1. */
-.section--contact .section__eyebrow {
-  color: var(--ink);
+.section--contact .contact__inner {
+  /* one full screen: the heading in the sky, the ways to reach me on the ground,
+     and the horizon with its runway left clear between them */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  min-height: calc(100svh - var(--header-h) - 9rem);
 }
 
 .contact__heading {
-  font-size: clamp(3rem, 7vw, 6.75rem);
-  max-width: 16ch;
-  text-wrap: balance;
-  filter: none;
+  font-size: clamp(3.5rem, 10.5vw, 10.5rem);
+  max-width: 18ch;
+}
+
+.contact__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  align-items: end;
+  gap: var(--space-12);
+  margin-top: var(--space-8);
 }
 
 .contact__email {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-4);
-  margin-top: var(--space-8);
+  display: block;
+  margin-top: var(--space-6);
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 3.4vw, 2.75rem);
-  font-weight: 600;
-  text-transform: lowercase;
-  letter-spacing: var(--tracking-display);
-  text-shadow: var(--text-scrim);
-  border-bottom: 1px solid var(--line-strong);
-  padding-bottom: var(--space-2);
-  transition: border-color var(--dur-fast) var(--ease-ui);
+  font-size: clamp(1.75rem, 3.6vw, 3.25rem);
+  font-weight: 650;
+  line-height: 1.1;
+  text-align: left;
+  color: var(--glow);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.16em;
+  text-decoration-color: transparent;
+  transition: text-decoration-color var(--dur-fast) var(--ease-ui);
 }
 
 .contact__email:hover,
 .contact__email:focus-visible {
-  border-color: var(--fg);
+  text-decoration-color: currentColor;
 }
 
-/* Selected through its parent to outrank `.mono`, which also sets a colour and
-   is injected after this file — at equal specificity the confirmation would
-   otherwise come out the same dim tone as the clock beside it and stop reading
-   as a confirmation at all. */
-.contact__email .contact__copied {
-  color: var(--accent);
-  min-width: 4.5em;
+.contact__copied {
+  display: block;
+  margin-top: var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--fg-soft);
 }
 
-.contact__socials {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+/* ---- the arrivals board ---- */
+.board {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: var(--space-2) var(--space-6);
+  background: var(--panel);
+  border-radius: 10px;
 }
 
-.contact__socials a {
-  font-family: var(--font-mono);
-  font-size: var(--text-base);
-  letter-spacing: 0.06em;
+.board li + li {
+  border-top: 1px solid var(--line);
+}
+
+.board a,
+.board__off {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  text-decoration: none;
+}
+
+.board__to {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
   text-transform: uppercase;
-  color: var(--ink);
+  letter-spacing: 0.02em;
+  color: var(--glow);
+}
+
+.board__status {
+  white-space: nowrap;
+  color: var(--fg-soft);
+}
+
+.board a:hover .board__status,
+.board a:focus-visible .board__status {
+  color: var(--title);
   text-decoration: underline;
-  text-decoration-color: transparent;
   text-underline-offset: 3px;
-  text-decoration-thickness: 1px;
-  transition:
-    color var(--dur-fast) var(--ease-ui),
-    text-decoration-color var(--dur-fast) var(--ease-ui);
 }
 
-.contact__socials a:hover,
-.contact__socials a:focus-visible {
-  color: var(--ink);
-  text-decoration-color: var(--accent);
-}
-
-.contact__clock {
-  margin-top: var(--space-4);
+.board__off .board__to {
+  color: var(--fg-soft);
 }
 
 .contact__footer {
@@ -222,15 +170,17 @@
   gap: var(--space-4) var(--space-8);
   justify-content: space-between;
   width: 100%;
-  padding-top: var(--space-8);
-  border-top: 1px solid var(--line);
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line-strong);
 }
 
 .contact__footer a {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
-  text-decoration-color: var(--ink-line-strong);
+  text-decoration-color: var(--line-strong);
   transition:
     color var(--dur-fast) var(--ease-ui),
     text-decoration-color var(--dur-fast) var(--ease-ui);
@@ -238,7 +188,7 @@
 
 .contact__footer a:hover,
 .contact__footer a:focus-visible {
-  color: var(--ink);
+  color: var(--title);
   text-decoration-color: var(--accent);
 }
 
@@ -250,18 +200,14 @@
 @media (max-width: 768px) {
   .section.section--contact {
     min-height: 135svh;
+    /* clear of the section ruler along the bottom edge */
+    padding-bottom: 5.5rem;
   }
 
-  /* Full-width text needs the light under all of it, not down one side —
-     the same inversion of Section.css's phone rule. */
-  .section.section--contact::before,
-  .section.section--contact[data-side='right']::before {
-    background: linear-gradient(
-      to bottom,
-      rgb(255 244 232 / 0.05) 0%,
-      rgb(255 244 232 / 0.42) 46%,
-      rgb(255 244 232 / 0.58) 100%
-    );
+  .contact__columns {
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+    margin-top: var(--space-4);
   }
 
   .contact__footer {

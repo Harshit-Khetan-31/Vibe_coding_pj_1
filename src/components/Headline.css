@@ -1,0 +1,37 @@
+.headline {
+  font-size: var(--display-section);
+  font-weight: 850;
+  line-height: 0.92;
+  letter-spacing: -0.012em;
+  color: var(--title);
+  filter: drop-shadow(0 2px 3px rgb(6 8 24 / 0.4)) drop-shadow(0 10px 30px rgb(6 8 24 / 0.35));
+}
+
+.headline__word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* the letters are their own mask: each is clipped until it has risen */
+.headline__letter {
+  display: inline-block;
+  transform: translate3d(0, 0.55em, 0) rotate(5deg);
+  transform-origin: 0 100%;
+  opacity: 0;
+  transition:
+    transform 0.95s var(--ease-ui) calc(var(--i) * 32ms),
+    opacity 0.4s ease calc(var(--i) * 32ms);
+}
+
+[data-revealed='true'] .headline__letter {
+  transform: none;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .headline__letter {
+    transform: none;
+    opacity: 1;
+    transition: none;
+  }
+}

@@ -37,8 +37,4 @@ export const credits: Credit[] = [
  *
  * Other bundled third-party assets and their licence files:
  * - Fonts: `public/fonts/*-OFL.txt` (SIL OFL 1.1) — see `FONTS.md`.
- * - `public/textures/cloud.png`: byte-identical to `pmndrs/drei-assets/cloud.png`
- *   (the @react-three/drei default cloud sprite). That asset repo declares no
- *   licence, so provenance is known but terms are unstated — the one asset here
- *   without an explicit grant.
  */

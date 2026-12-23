@@ -100,3 +100,8 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+::selection {
+  background: var(--glow);
+  color: var(--ink);
+}

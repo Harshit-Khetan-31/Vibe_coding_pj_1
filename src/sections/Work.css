@@ -1,0 +1,184 @@
+.section--work .section__inner {
+  width: min(62%, 58rem);
+}
+
+/* the column is on the right, but a list reads from its own left edge */
+.section[data-side='right'].section--work .section__inner {
+  text-align: left;
+}
+
+.projects {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line-strong);
+}
+
+.project {
+  border-bottom: 1px solid var(--line-strong);
+  scroll-margin-top: calc(var(--header-h) + var(--space-4));
+  transition: opacity var(--dur-fast) var(--ease-ui);
+}
+
+.projects:has(.project__button:hover) .project:not(:hover, [data-open='true']) {
+  opacity: 0.55;
+}
+
+.project__head {
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.project__button {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) 1.5rem;
+  align-items: center;
+  gap: var(--space-6);
+  width: 100%;
+  padding-block: var(--space-6);
+  text-align: left;
+}
+
+.project__title {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 3.8vw, 4rem);
+  font-weight: 750;
+  line-height: 0.92;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--title);
+  text-shadow: var(--text-scrim);
+  transition:
+    transform var(--dur-base) var(--ease-ui),
+    color var(--dur-fast) var(--ease-ui);
+}
+
+.project__button:hover .project__title,
+.project[data-open='true'] .project__title {
+  color: var(--glow);
+  transform: translate3d(0.14em, 0, 0);
+}
+
+.project__summary {
+  font-family: var(--font-body);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--fg-soft);
+}
+
+.project__status {
+  display: block;
+  margin-top: 2px;
+  color: var(--glow);
+}
+
+.project__sign {
+  position: relative;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.project__sign::before,
+.project__sign::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 1px) 0 auto;
+  height: 2px;
+  background: var(--title);
+  transition: transform var(--dur-base) var(--ease-ui);
+}
+
+.project__sign::after {
+  transform: rotate(90deg);
+}
+
+.project[data-open='true'] .project__sign::after {
+  transform: rotate(0deg);
+}
+
+/* grid rows animate where height cannot, with no measuring */
+.project__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  /* hidden, not just clipped: a closed panel must not take the Tab key */
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.65s var(--ease-ui),
+    visibility 0.65s;
+}
+
+.project[data-open='true'] .project__panel {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+
+.project__clip {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.project__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: var(--space-8);
+  padding-block: var(--space-2) var(--space-8);
+}
+
+.project__text h4 {
+  margin: var(--space-6) 0 var(--space-1);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--glow);
+}
+
+.project__text h4:first-child {
+  margin-top: 0;
+}
+
+.project__text p {
+  color: var(--fg-soft);
+  text-wrap: pretty;
+}
+
+.project__text .button,
+.project__tech {
+  margin-top: var(--space-6);
+}
+
+.project__note {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--fg-soft);
+}
+
+@media (max-width: 1024px) {
+  .section--work .section__inner {
+    width: min(74%, 58rem);
+  }
+
+  .project__body {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .section--work .section__inner {
+    width: 100%;
+  }
+
+  .project__button {
+    grid-template-columns: 1fr 1.5rem;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .project__summary {
+    grid-row: 2;
+    font-size: var(--text-base);
+  }
+
+  .project__sign {
+    grid-area: 1 / 2;
+  }
+}

@@ -15,6 +15,7 @@ import {
   Vector3,
 } from 'three'
 import { state } from '../flight/store'
+import { today } from './daycycle'
 import { clamp } from './spring'
 import {
   FINALE_DISC_OPACITY,
@@ -26,7 +27,6 @@ import {
   PROP_MAX_RPS,
   PROP_TIP_COLOR,
   PROP_VISIBLE_RPS,
-  SUN_DIRECTION,
 } from './config'
 
 /**
@@ -198,7 +198,7 @@ export function Propeller({ part, finale }: { part: Object3D; finale: FinaleRef 
       if (discMesh.current) {
         discMesh.current.getWorldQuaternion(worldQuaternion.current)
         const local = sunLocal.current
-          .set(SUN_DIRECTION[0], SUN_DIRECTION[1], SUN_DIRECTION[2])
+          .copy(today.sunDir)
           .applyQuaternion(worldQuaternion.current.invert())
         const length = Math.hypot(local.x, local.y)
         if (length > 1e-4) uniforms.uSun.value.set(local.x / length, local.y / length)

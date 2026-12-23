@@ -18,7 +18,7 @@
   width: min(54%, 46rem);
 }
 
-/* Readability over a golden-hour sky, without a shape.
+/* Readability over any sky, without a shape.
 
    This used to be a radial gradient behind the text block, which was a mistake:
    a radial falloff over a bright sky reads as a smudge of brown smoke sitting
@@ -55,6 +55,26 @@
   );
 }
 
+/* The two lists are wider and taller than the other columns, so theirs reaches
+   further across and further towards both ends. */
+.section--work.section::before,
+.section--achievements.section::before {
+  --towards: right;
+  background: linear-gradient(
+    to var(--towards),
+    rgb(9 11 32 / 0.84) 0%,
+    rgb(9 11 32 / 0.8) 46%,
+    rgb(9 11 32 / 0.62) 60%,
+    rgb(9 11 32 / 0) 86%
+  );
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 88%, transparent);
+}
+
+.section--work.section::before {
+  --towards: left;
+}
+
 .section[data-side='right'] {
   align-items: flex-end;
 }
@@ -63,9 +83,6 @@
   text-align: right;
 }
 
-.section[data-side='right'] .section__body {
-  margin-left: auto;
-}
 
 @media (max-width: 768px) {
   .section {
@@ -87,6 +104,15 @@
     mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 94%, transparent);
   }
 
+  /* these two are lists that fill the screen, so the aircraft has to pass behind
+     them: the band runs under the whole list and dims it to a shape */
+  .section.section--work::before,
+  .section.section--achievements::before {
+    background: rgb(9 11 32 / 0.78);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 90%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 90%, transparent);
+  }
+
   .section[data-side='right'] {
     align-items: flex-start;
   }
@@ -98,123 +124,133 @@
   }
 }
 
-.section__eyebrow {
-  font-family: var(--font-mono);
-  font-size: var(--text-base);
-  letter-spacing: 0.06em;
-  color: var(--glow);
-  margin-bottom: var(--space-4);
-  text-shadow: var(--text-scrim);
-}
+/* ---- type ---- */
 
-.section__title {
-  font-size: var(--display-section);
-  font-weight: 800;
-  max-width: 20ch;
-  /* two layers clipped to the glyphs: the glint, parked off the left edge until
-     the section arrives, over the sunlit fill */
-  color: transparent;
-  background-image:
-    linear-gradient(105deg, transparent 42%, var(--title-glint) 50%, transparent 58%),
-    var(--title-fill);
-  background-size: 260% 100%, 100% 100%;
-  background-position: 130% 0, 0 0;
-  background-repeat: no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  /* a text-shadow would paint *over* transparent glyphs; a filter sits behind */
-  filter: drop-shadow(0 2px 3px rgb(6 6 20 / 0.45)) drop-shadow(0 8px 22px rgb(6 6 20 / 0.35));
-}
-
-.section[data-revealed='true'] .section__title {
-  animation: title-glint 1.5s var(--ease-world) 0.45s both;
-}
-
-@keyframes title-glint {
-  from {
-    background-position: 130% 0, 0 0;
-  }
-  to {
-    background-position: -40% 0, 0 0;
-  }
-}
-
-.section__body {
-  margin-top: var(--space-6);
-  color: var(--fg-soft);
+.section__eyebrow,
+.section__lead {
+  font-family: var(--font-serif);
+  font-style: italic;
   font-size: var(--text-lead);
-  font-weight: 500;
+  line-height: 1.18;
+  color: var(--fg-soft);
   text-shadow: var(--text-scrim-strong);
 }
 
-#about .section__body {
+.section__eyebrow {
+  margin-bottom: var(--space-2);
+  color: var(--glow);
+}
+
+.section__lead {
+  margin-top: var(--space-4);
+  max-width: 30ch;
+  text-wrap: balance;
+}
+
+.section[data-side='right'] .section__lead {
+  margin-left: auto;
+}
+
+.section--work.section[data-side='right'] .section__lead {
+  margin-left: 0;
+}
+
+.section__content {
+  margin-top: var(--space-8);
+}
+
+.section__body {
+  max-width: 34rem;
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--fg-soft);
+  text-shadow: var(--text-scrim-strong);
   text-wrap: pretty;
 }
 
-/* The reveal. Each line sits in its own mask and slides out of it as the
-   aircraft passes the section — one orchestrated moment, not a fade-up on
-   everything. The mask is a real clip (overflow), so the line arrives rather
-   than appearing.
-
-   The transform stays a `translate3d` in both states on purpose. It keeps the
-   text on its own compositing layer, which turns off LCD subpixel antialiasing
-   — that is what was fringing the headline edges red and green over the bright
-   sky, and grayscale antialiasing has no colour to fringe with.
-
-   A nav click reveals its target instantly (src/flight/store.ts), so the only
-   thing the transition has to survive is a fast scroll, where it simply
-   finishes early. */
-.reveal {
-  display: block;
-  overflow: hidden;
-  /* room for the headline's shadow, which the mask would otherwise slice into
-     a visible rectangle; the negative margins give the space straight back */
-  padding-inline: 32px;
-  margin-inline: -32px;
-  /* a descender clipped by the mask reads as a rendering bug, so the mask is
-     slightly taller than the line and pulled back by the same amount */
-  padding-bottom: 24px;
-  margin-bottom: -24px;
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3vw, 2.75rem);
+  font-weight: 650;
+  line-height: 1.05;
+  color: var(--title);
+  text-shadow: var(--text-scrim-strong);
 }
 
-.reveal > * {
-  display: block;
-  /* clear of the mask by a margin: the mask is taller than the line, so 105%
-     would leave a sliver of the tallest glyphs showing at rest */
-  transform: translate3d(0, calc(130% + 24px), 0);
+.section[data-side='right'] .tags {
+  justify-content: flex-end;
+}
+
+/* ---- buttons ---- */
+
+.button {
+  display: inline-block;
+  padding: 0.7em 1.35em;
+  border: 1px solid rgb(255 255 255 / 0.45);
+  border-radius: 999px;
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--title);
+  text-decoration: none;
+  background: rgb(9 11 32 / 0.35);
+  transition:
+    background var(--dur-fast) var(--ease-ui),
+    color var(--dur-fast) var(--ease-ui),
+    border-color var(--dur-fast) var(--ease-ui);
+}
+
+.button:hover,
+.button--solid {
+  background: var(--glow);
+  border-color: var(--glow);
+  color: var(--ink);
+}
+
+.button--solid:hover {
+  background: var(--title);
+  border-color: var(--title);
+}
+
+/* ---- arriving ----
+
+   The headline brings its letters in one at a time (Headline.css); everything
+   under it simply follows. Transforms stay translate3d in both states, which
+   keeps the text on its own layer with grayscale antialiasing. */
+
+.rise {
+  transform: translate3d(0, 28px, 0);
   opacity: 0;
   transition:
-    transform 0.9s var(--ease-ui) var(--reveal-delay, 0ms),
-    opacity 0.6s ease var(--reveal-delay, 0ms);
+    transform 0.9s var(--ease-ui) var(--delay, 90ms),
+    opacity 0.7s ease var(--delay, 90ms);
 }
 
-.section[data-revealed='true'] .reveal > * {
+.section[data-revealed='true'] .rise {
   transform: translate3d(0, 0, 0);
   opacity: 1;
 }
 
-/* Spacing belongs to the mask, not to the line inside it — a margin inside an
-   overflow:hidden box is part of what the box shows, and the line would never
-   be able to hide behind its own gap. */
-.reveal > .section__eyebrow {
-  margin-bottom: 0;
-}
+@media (max-width: 768px) {
+  .section[data-side='right'] .section__lead {
+    margin-left: 0;
+  }
 
-.reveal > .section__body {
-  margin-top: 0;
-}
-
-.section__inner > .reveal:nth-child(2) {
-  margin-top: var(--space-4);
-}
-
-.section__inner > .reveal:nth-child(3) {
-  margin-top: var(--space-6);
+  .section[data-side='right'] .tags {
+    justify-content: flex-start;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal > * {
-    transform: translate3d(0, 0, 0);
+  .rise {
+    transform: none;
     opacity: 1;
     transition: none;
   }

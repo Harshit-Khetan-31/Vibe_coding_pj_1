@@ -50,7 +50,7 @@ Third-party assets bundled in this repo, with their licence terms:
 | Big Shoulders Display | Google Fonts | SIL OFL 1.1 |
 | Inter Tight | Google Fonts | SIL OFL 1.1 |
 | Departure Mono | [departuremono.com](https://departuremono.com) (Helena Zhang) | SIL OFL 1.1 |
-| `public/textures/cloud.png` | `pmndrs/drei-assets` (the @react-three/drei default cloud sprite) | none declared upstream |
+| Instrument Serif | Google Fonts | SIL OFL 1.1 |
 
 This work is based on "Socata ST 10 "Diplomate""
 (https://sketchfab.com/3d-models/socata-st-10-diplomate-2c0eba4e3e9545289c50fc739b49a815)

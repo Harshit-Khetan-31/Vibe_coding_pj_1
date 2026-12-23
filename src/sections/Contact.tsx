@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { contact } from '../content/contact'
 import { credits } from '../content/credits'
+import { profile } from '../content/profile'
+import { Flap } from '../components/Flap'
+import { Headline } from '../components/Headline'
 import { TEXT_SIDE } from '../flight/profile'
 import { useContactReveal } from '../hooks/useContactReveal'
 import './Section.css'
@@ -18,14 +21,11 @@ function localTime(timeZone: string): string {
 }
 
 /**
- * CONTACT. Reuses the shared `.section` scaffolding (reveal, side, the
- * readability band) but not `Placeholder`'s layout — the deliberate-ending
- * brief calls for a distinct shape: big heading, a copy-to-clipboard email,
- * a social list and a minimal footer, all bottom-anchored so they sit in the
- * viewport exactly when the scroll runway runs out. See `Contact.css` for
- * the extra section height that runway needs.
+ * CONTACT: night, and the runway in sight. The links are the arrivals board.
+ * Bottom-anchored, so it fills the viewport exactly when the scroll runs out;
+ * see `Contact.css` for the extra height the finale needs above it.
  */
-export function Contact({ number }: { index: number; number: string }) {
+export function Contact() {
   const revealed = useContactReveal()
   const [copied, setCopied] = useState(false)
   // A header jump lands past the propeller close-up that normally cues the
@@ -87,6 +87,8 @@ export function Contact({ number }: { index: number; number: string }) {
     return () => observer.disconnect()
   }, [settled])
 
+  const shown = revealed || settled
+
   const copyEmail = async () => {
     try {
       await navigator.clipboard.writeText(contact.email)
@@ -105,46 +107,51 @@ export function Contact({ number }: { index: number; number: string }) {
       ref={root}
       className="section section--contact"
       data-side={TEXT_SIDE.contact}
-      data-contact-revealed={revealed || settled ? 'true' : 'false'}
+      data-contact-revealed={shown ? 'true' : 'false'}
       data-contact-instant={instant ? 'true' : 'false'}
       aria-label="Contact"
     >
-      <div className="section__inner contact__inner">
-        <div className="contact-rise" style={{ '--reveal-delay': '0ms' } as React.CSSProperties}>
-          <div className="section__eyebrow">{number}</div>
-          <h2 className="section__title contact__heading" tabIndex={-1}>
-            {contact.heading}
-          </h2>
-        </div>
-        <div className="contact-rise" style={{ '--reveal-delay': '80ms' } as React.CSSProperties}>
-          <button type="button" className="contact__email" onClick={copyEmail}>
-            {contact.email}
-            <span className="contact__copied mono" aria-live="polite">
-              {copied ? 'Copied' : ''}
-            </span>
-          </button>
-        </div>
-        <div className="contact-rise" style={{ '--reveal-delay': '160ms' } as React.CSSProperties}>
-          <ul className="contact__socials">
+      <div className="section__inner contact__inner" data-revealed={shown ? 'true' : 'false'}>
+        <Headline className="contact__heading" focusable>
+          {contact.heading}
+        </Headline>
+        <div className="contact__columns">
+          <div className="contact-rise">
+            <p className="section__lead">{contact.lead}</p>
+            <button type="button" className="contact__email" onClick={copyEmail}>
+              {contact.email}
+              <span className="contact__copied" aria-live="polite">
+                {copied ? 'Copied' : 'Click to copy'}
+              </span>
+            </button>
+          </div>
+          <ul className="board contact-rise" style={{ '--reveal-delay': '120ms' } as React.CSSProperties}>
             {contact.socials.map((s) => (
               <li key={s.label}>
-                <a href={s.url} target="_blank" rel="noreferrer noopener">
-                  {s.label}
-                </a>
+                {s.url ? (
+                  <a href={s.url} target="_blank" rel="noreferrer noopener">
+                    <span className="board__to"><Flap text={s.label} play={shown} /></span>
+                    <span className="board__status"><Flap text={s.handle ?? 'Open'} play={shown} /></span>
+                  </a>
+                ) : (
+                  <div className="board__off">
+                    <span className="board__to"><Flap text={s.label} play={shown} /></span>
+                    <span className="board__status">{contact.soon}</span>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
-          <div className="contact__clock mono">
-            {time} · {contact.timeZone.replace('_', ' ')}
-          </div>
         </div>
       </div>
 
       <footer
-        className="contact-rise contact__footer mono"
+        className="contact-rise contact__footer"
         style={{ '--reveal-delay': '240ms' } as React.CSSProperties}
       >
-        <span>© Harshit {new Date().getFullYear()}</span>
+        <span>
+          © {profile.name} {new Date().getFullYear()}. It is {time} in India.
+        </span>
         {plane && (
           <span>
             <a href={plane.sourceUrl} target="_blank" rel="noreferrer noopener">

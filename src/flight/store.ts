@@ -47,7 +47,7 @@ export type FlightState = {
 
   /**
    * The aircraft's lateral travel, −1 (flying left) ... +1 (flying right), in
-   * half-viewports per second. Written by the flying layer; the cloud field
+   * half-viewports per second. Written by the flying layer; the sky
    * reads it so the weather slides the other way as the aircraft crosses.
    */
   driftX: number
@@ -67,6 +67,11 @@ export type FlightState = {
    * also what it reads when there was never a loader at all.
    */
   entry: number
+
+  /** 0–1: a project is open, so the aircraft gives it room. Chased by a spring. */
+  recede: number
+  /** how many victory rolls have been asked for since the page loaded */
+  rolls: number
 }
 
 export type LoaderState = {
@@ -121,6 +126,8 @@ export const state: FlightState = {
     callout: 'RWY 11',
   },
   entry: 1,
+  recede: 0,
+  rolls: 0,
 }
 
 const frameListeners = new Set<Listener>()
@@ -385,6 +392,22 @@ export function setPointer(nx: number, ny: number) {
   state.pointerX = nx
   state.pointerY = ny
   pointerIdleFor = 0
+}
+
+/** Someone opened (or closed) a project: back off, or come back. */
+export function setRecede(value: number) {
+  state.recede = value
+}
+
+const ROLL_COOLDOWN = 1500
+let lastRoll = -ROLL_COOLDOWN
+
+/** One full aileron roll. Ignored while the last one is still going round. */
+export function victoryRoll() {
+  const now = performance.now()
+  if (reducedMotion || now - lastRoll < ROLL_COOLDOWN) return
+  lastRoll = now
+  state.rolls += 1
 }
 
 export function setReducedMotion(value: boolean) {

@@ -1,16 +1,19 @@
-/* INTRO keeps the shared section scaffolding; the only thing it asks for on
-   top of it is a headline that is allowed to run the full width of the column.
-   (The boot line that used to live here left with Phase 3 — the takeoff loader
-   replaced it.) */
-
-.intro__name {
-  max-width: none;
-  font-size: var(--display-hero);
-  font-weight: 900;
-}
-
 /* the name sets the column's width, not the other way round */
 .section--intro .section__inner {
   width: max-content;
   max-width: 100%;
+}
+
+.section--intro .headline {
+  font-size: var(--display-hero);
+}
+
+.section--intro .section__lead {
+  max-width: 22ch;
+}
+
+.intro__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }

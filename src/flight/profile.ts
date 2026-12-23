@@ -11,29 +11,29 @@
  * what tells the aircraft which side to hold.
  */
 
-export const SECTION_IDS = ['intro', 'work', 'experiments', 'about', 'contact'] as const
+export const SECTION_IDS = [
+  'intro',
+  'work',
+  'achievements',
+  'experiments',
+  'about',
+  'contact',
+] as const
 export type SectionId = (typeof SECTION_IDS)[number]
-
-export const SECTION_LABELS: Record<SectionId, string> = {
-  intro: 'INTRO',
-  work: 'WORK',
-  experiments: 'EXPERIMENTS',
-  about: 'ABOUT',
-  contact: 'CONTACT',
-}
 
 /**
  * Which side of the viewport a section's text column sits on. The aircraft holds
  * the opposite side — so this one list drives both the CSS and the flight, and
- * they cannot drift apart. See `src/sections/Section.css` and `src/gl/zones.ts`.
+ * they cannot drift apart. The sides alternate, and the route relies on it.
  */
 export type TextSide = 'left' | 'right'
 
 export const TEXT_SIDE: Record<SectionId, TextSide> = {
   intro: 'left',
   work: 'right',
-  experiments: 'left',
-  about: 'right',
+  achievements: 'left',
+  experiments: 'right',
+  about: 'left',
   contact: 'left',
 }
 
@@ -85,18 +85,19 @@ export type WaypointDef = { at: Anchor; code: string; label: string }
  */
 export const PHASES: PhaseDef[] = [
   { id: 'CLIMB', label: 'CLIMB', section: 0, from: { s: 0, u: 0 }, to: { s: 1, u: 0.02 } },
-  { id: 'CRUISE', label: 'CRUISE', section: 1, from: { s: 1, u: 0.02 }, to: { s: 2, u: 0.06 } },
-  { id: 'TURBULENCE', label: 'TURBULENCE', section: 2, from: { s: 2, u: 0.06 }, to: { s: 3, u: 0.04 } },
-  { id: 'DESCENT', label: 'DESCENT', section: 3, from: { s: 3, u: 0.04 }, to: { s: 4, u: 0.2 } },
-  { id: 'TOUCHDOWN', label: 'TOUCHDOWN', section: 4, from: { s: 4, u: 0.2 }, to: { s: 4, u: 0.82 } },
+  { id: 'CRUISE', label: 'CRUISE', section: 1, from: { s: 1, u: 0.02 }, to: { s: 3, u: 0.06 } },
+  { id: 'TURBULENCE', label: 'TURBULENCE', section: 3, from: { s: 3, u: 0.06 }, to: { s: 4, u: 0.04 } },
+  { id: 'DESCENT', label: 'DESCENT', section: 4, from: { s: 4, u: 0.04 }, to: { s: 5, u: 0.2 } },
+  { id: 'TOUCHDOWN', label: 'TOUCHDOWN', section: 5, from: { s: 5, u: 0.2 }, to: { s: 5, u: 0.82 } },
 ]
 
 export const WAYPOINTS: WaypointDef[] = [
-  { at: { s: 1, u: 0.03 }, code: 'WP01', label: 'WORK' },
-  { at: { s: 2, u: 0.06 }, code: 'WP02', label: 'EXPERIMENTS' },
-  { at: { s: 3, u: 0.05 }, code: 'WP03', label: 'ABOUT' },
-  { at: { s: 4, u: 0.1 }, code: 'WP04', label: 'CONTACT' },
-  { at: { s: 4, u: 0.82 }, code: 'TDZ', label: 'TOUCHDOWN' },
+  { at: { s: 1, u: 0.03 }, code: 'WP01', label: 'PROJECTS' },
+  { at: { s: 2, u: 0.05 }, code: 'WP02', label: 'ACHIEVEMENTS' },
+  { at: { s: 3, u: 0.06 }, code: 'WP03', label: 'WEATHER AHEAD' },
+  { at: { s: 4, u: 0.05 }, code: 'WP04', label: 'CLEAR SKIES' },
+  { at: { s: 5, u: 0.1 }, code: 'WP05', label: 'RUNWAY IN SIGHT' },
+  { at: { s: 5, u: 0.82 }, code: 'TDZ', label: 'TOUCHDOWN' },
 ]
 
 /** Altitude, feet. */
@@ -106,13 +107,13 @@ export const ALTITUDE_KEYS: ValueKey[] = [
   { at: { s: 0, u: 0 }, v: 1480 },
   { at: { s: 0, u: 0.86 }, v: 14800 },
   { at: { s: 1, u: 0.16 }, v: 33000 },
-  { at: { s: 2, u: 0.06 }, v: 36000 },
-  { at: { s: 2, u: 0.5 }, v: 35400 },
-  { at: { s: 3, u: 0.04 }, v: 34800 },
-  { at: { s: 3, u: 0.56 }, v: 12000 },
-  { at: { s: 4, u: 0.2 }, v: 2400 },
-  { at: { s: 4, u: 0.62 }, v: 260 },
-  { at: { s: 4, u: 0.82 }, v: 0 },
+  { at: { s: 3, u: 0.06 }, v: 36000 },
+  { at: { s: 3, u: 0.5 }, v: 35400 },
+  { at: { s: 4, u: 0.04 }, v: 34800 },
+  { at: { s: 4, u: 0.56 }, v: 12000 },
+  { at: { s: 5, u: 0.2 }, v: 2400 },
+  { at: { s: 5, u: 0.62 }, v: 260 },
+  { at: { s: 5, u: 0.82 }, v: 0 },
 ]
 
 /** Ground speed, knots. */
@@ -120,10 +121,10 @@ export const SPEED_KEYS: ValueKey[] = [
   { at: { s: 0, u: 0 }, v: 152 },
   { at: { s: 1, u: 0.02 }, v: 322 },
   { at: { s: 1, u: 0.42 }, v: 468 },
-  { at: { s: 2, u: 0.06 }, v: 470 },
-  { at: { s: 3, u: 0.04 }, v: 452 },
-  { at: { s: 3, u: 0.56 }, v: 284 },
-  { at: { s: 4, u: 0.2 }, v: 168 },
-  { at: { s: 4, u: 0.62 }, v: 138 },
-  { at: { s: 4, u: 0.82 }, v: 0 },
+  { at: { s: 3, u: 0.06 }, v: 470 },
+  { at: { s: 4, u: 0.04 }, v: 452 },
+  { at: { s: 4, u: 0.56 }, v: 284 },
+  { at: { s: 5, u: 0.2 }, v: 168 },
+  { at: { s: 5, u: 0.62 }, v: 138 },
+  { at: { s: 5, u: 0.82 }, v: 0 },
 ]

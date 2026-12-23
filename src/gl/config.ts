@@ -30,184 +30,11 @@ export const CAMERA_Z = 0
 /** Depth the aircraft holds, world units in front of the camera. */
 export const PLANE_DEPTH = 22
 
-/* ---- golden hour --------------------------------------------------------- */
-
-/**
- * The sun sits just above the horizon and off to the right of the view axis, so
- * it is on screen (GodRays needs that) without sitting behind the aircraft for
- * the whole scroll. Angles, not a raw vector, so the look is one number away.
- */
-export const SUN_ELEVATION_DEG = 3.4
-export const SUN_AZIMUTH_DEG = 20
-/** Where the sun billboard is parked. Inside `far`, outside everything else. */
-export const SUN_DISTANCE = 300
-export const SUN_RADIUS = 8.5
-
-/** Unit vector toward the sun, camera-space = world space (the camera is fixed). */
-export const SUN_DIRECTION: [number, number, number] = (() => {
-  const el = (SUN_ELEVATION_DEG * Math.PI) / 180
-  const az = (SUN_AZIMUTH_DEG * Math.PI) / 180
-  return [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)]
-})()
-
-/**
- * The gradient, bottom to top. Everything below the horizon is a sea of cloud
- * tops rather than ground, so there is no horizon line to hide — the sea just
- * washes out into `HAZE` as it approaches eye level.
- */
-export const SKY_ZENITH = '#131a44' // deep indigo
-export const SKY_HIGH = '#3e4a86' // dusty blue
-export const SKY_MID = '#f2a781' // soft peach
-export const SKY_HORIZON = '#ffc06b' // warm amber
-export const SKY_HAZE = '#f6b27e' // what the cloud sea dissolves into
-export const SUN_GLOW = '#ffd9a2'
-
-/**
- * The cloud sea below: golden lit tops, and the shade between them.
- *
- * The shade used to be a saturated blue-lavender, which at this scale read as
- * patches of purple sitting in an otherwise warm frame. It is now a warm dusty
- * mauve — still cool *relative* to the tops, which is all that is needed for
- * the sea to have form, but with nowhere near enough saturation to become a
- * colour of its own.
- */
-export const SEA_LIT = '#ffdcae'
-export const SEA_SHADE = '#c0a6a8'
-/**
- * Feature scale, and how fast the sea slides past at cruise. The scale is low
- * on purpose: a high one puts several noise cells in every pixel near the
- * horizon, where the repeat becomes legible as a texture rather than as cloud.
- */
-export const SEA_SCALE = 0.95
-export const SEA_DRIFT = 0.12
-
-export const FOG_COLOR = '#eeb184'
-export const FOG_NEAR = 46
-export const FOG_FAR = 270
-
-/* ---- cloud layers -------------------------------------------------------- */
-
-export type CloudLayer = {
-  /** depth range the layer occupies */
-  near: number
-  far: number
-  /** world units per second at cruise, before scroll adds to it */
-  baseSpeed: number
-  /** how much scroll velocity adds on top */
-  scrollSpeed: number
-  count: number
-  segments: number
-  /** half-extent of the spawn box, in world units at that depth */
-  spreadX: number
-  spreadY: number
-  /** centre of the spawn box in Y — negative parks the layer below eye level */
-  offsetY: number
-  volume: number
-  /** flattens the puff box vertically: 1 = billowing, 0.12 = a stratus sheet */
-  flatten: number
-  opacity: number
-  color: string
-  growth: number
-}
-
-/**
- * Four layers, parallaxed by depth: the near layer sweeps past the aircraft
- * fast, the far layer barely drifts. Speeds are set per layer rather than
- * derived from depth so the near layer can be pushed harder than perspective
- * alone would give — parallax you can feel at a glance.
- *
- * Since the golden-hour pass there are fewer and softer clouds: they read as
- * backlit shapes rather than as a texture, and their colour is deliberately a
- * near-white lavender so the *lighting* does the work — the warm key paints the
- * sun-facing rims gold, the lavender-slate hemisphere fills the rest. Nothing
- * here is brown, and nothing here is black.
- *
- * The last layer is different in kind: a thin, wide stratus sheet parked below
- * eye level, near the horizon, to give the distance a floor.
- */
-export const CLOUD_LAYERS: CloudLayer[] = [
-  {
-    near: 4,
-    far: 34,
-    baseSpeed: 9,
-    scrollSpeed: 110,
-    count: 4,
-    segments: 12,
-    spreadX: 26,
-    spreadY: 14,
-    offsetY: 0,
-    volume: 7,
-    flatten: 1,
-    opacity: 0.3,
-    color: '#f7f0ec',
-    growth: 6,
-  },
-  {
-    near: 40,
-    far: 95,
-    baseSpeed: 5,
-    scrollSpeed: 60,
-    count: 5,
-    segments: 9,
-    spreadX: 54,
-    spreadY: 26,
-    offsetY: -2,
-    volume: 12,
-    flatten: 1,
-    opacity: 0.26,
-    color: '#efe4e0',
-    growth: 7,
-  },
-  {
-    near: 105,
-    far: 185,
-    baseSpeed: 2.4,
-    scrollSpeed: 26,
-    count: 6,
-    segments: 6,
-    spreadX: 110,
-    spreadY: 46,
-    offsetY: -6,
-    volume: 22,
-    flatten: 1,
-    opacity: 0.18,
-    color: '#e2d3d2',
-    growth: 8,
-  },
-  {
-    // stratus: thin bands low in the frame, almost stationary
-    near: 120,
-    far: 210,
-    baseSpeed: 1.6,
-    scrollSpeed: 16,
-    count: 5,
-    segments: 4,
-    spreadX: 130,
-    spreadY: 9,
-    offsetY: -17,
-    volume: 26,
-    flatten: 0.12,
-    opacity: 0.22,
-    color: '#f3ddd6',
-    growth: 9,
-  },
-]
-
-export const CLOUD_TEXTURE = '/textures/cloud.png'
-
-/**
- * How hard the aircraft's lateral travel pushes the weather the other way. Low,
- * and lower than it was: the aircraft now weaves continuously rather than
- * crossing once per section, so anything stronger sloshes the whole sky back
- * and forth instead of reading as parallax against the weave.
- */
-export const CLOUD_LATERAL = 0.05
-
 /* ---- the view ------------------------------------------------------------ */
 
 /**
- * The facing model. The camera never moves — the golden-hour framing, the sun
- * position and the god rays are all tuned to a camera at the origin looking
+ * The facing model. The camera never moves — the framing, the sun
+ * and the runway are all tuned to a camera at the origin looking
  * down -Z, and moving it would re-grade the whole picture. So the *aircraft*
  * turns, and its heading is built from the direction it is actually travelling.
  *
@@ -365,14 +192,10 @@ export const LANDING_LIGHT_COLOR = '#fff4dc'
 
 /* ---- light on the aircraft ------------------------------------------------ */
 
-/** The sun is behind the aircraft for most of the page, so the sky has to do
- *  most of the work of showing its shape. */
-export const AIRFRAME_ENV_INTENSITY = 1.5
 export const KEY_DISTANCE = 40
 /**
- * Self-shadowing. Off while the sun sits behind the aircraft: on integrated
- * graphics it costs several frames a second, and a backlit airframe has almost
- * nowhere for a shadow to fall. Worth turning on once the sun moves.
+ * Self-shadowing. It costs several frames a second on integrated graphics, so
+ * it stays off; the changing daylight does more for the airframe's shape.
  */
 export const AIRFRAME_SHADOWS: boolean = false
 /** Half-width of the shadow camera: wingspan plus a little, world units. */
@@ -383,8 +206,7 @@ export const SHADOW_EXTENT = 7
 /**
  * Red left, green right, white tail strobe — the standard arrangement, and the
  * cheapest possible cue that the aircraft is a real machine rather than a prop.
- * The colours sit just above `BLOOM_THRESHOLD` so the bloom pass catches them
- * and nothing else in the frame changes.
+ * The glow is in the sprite, not in a post-processing pass.
  */
 export const NAV_LIGHT_RED = '#ff2d2d'
 export const NAV_LIGHT_GREEN = '#37ff6a'
@@ -434,23 +256,9 @@ export const LIVERY_TITLE_HEIGHT = 0.34 // fraction of the fuselage's own depth
 export const LIVERY_REG_STATION = 0.935 // fraction of the airframe length, from the nose
 export const LIVERY_REG_HEIGHT = 0.2
 
-/* ---- post-processing ----------------------------------------------------- */
+/* ---- giving way ----------------------------------------------------------- */
 
-/**
- * Bloom is the only effect a phone gets; the rest are desktop-only.
- *
- * Both are deliberately restrained. Bloom at a low threshold over a sky this
- * bright lifts a halo off every high-contrast edge in the frame, including the
- * headlines sitting in front of it, and mipmap bloom separates that halo into
- * colour as it spreads. The threshold now sits above everything except the sun
- * disc itself, which is the only thing that was ever meant to bloom.
- */
-export const BLOOM_INTENSITY = 0.22
-export const BLOOM_THRESHOLD = 0.96
-export const BLOOM_SMOOTHING = 0.22
-export const GODRAYS_DENSITY = 0.82
-export const GODRAYS_DECAY = 0.93
-export const GODRAYS_WEIGHT = 0.13
-export const GODRAYS_EXPOSURE = 0.22
-export const VIGNETTE_DARKNESS = 0.52
-export const VIGNETTE_OFFSET = 0.32
+/** How much further off the aircraft sits while a project is open. */
+export const RECEDE_DEPTH = 13
+/** Victory roll: the spring that carries it round, rad/s. */
+export const OMEGA_VICTORY = 4.2

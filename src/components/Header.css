@@ -329,13 +329,12 @@
 
 .header__cta {
   transform: translate3d(0, var(--y), 0);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: var(--tracking-mono);
+  font-size: var(--text-base);
+  font-weight: 600;
   text-decoration: none;
   color: var(--fg);
   text-shadow: var(--text-scrim);
-  padding: var(--space-3) var(--space-6);
+  padding: var(--space-2) var(--space-6);
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   white-space: nowrap;

@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { measureLayout } from '../flight/layout'
 import { buildTrack } from '../flight/track'
-import { setLoadPart, setPointer, setTrack } from '../flight/store'
+import { setLoadPart, setPointer, setScroll, setTrack } from '../flight/store'
 import { SkyFallback } from './SkyFallback'
 import { hasWebGL } from './webgl'
 import './World.css'
@@ -48,6 +48,9 @@ export function World() {
       const layout = measureLayout()
       if (layout.signature === signature) return
       signature = layout.signature
+      // the page can change height without scrolling (a project opening), and the
+      // same scroll position is then a different fraction of it
+      setScroll(window.scrollY, layout.limit)
       setTrack(buildTrack(layout))
     }
     const schedule = () => {

@@ -124,6 +124,23 @@ export class Track {
     return 0
   }
 
+  /**
+   * Time of day as a section index with a fraction. Each section holds its own
+   * sky while it is being read, and the change happens over the stretch of
+   * scroll where two of them share the screen.
+   */
+  dayAt(progress: number): number {
+    const { sections, limit, viewport } = this.layout
+    const y = progress * limit + viewport / 2
+    const reach = viewport * 0.42
+    let at = 0
+    for (let i = 1; i < sections.length; i++) {
+      const t = Math.min(1, Math.max(0, (y - sections[i].top + reach) / (reach * 2)))
+      at += t * t * (3 - 2 * t)
+    }
+    return at
+  }
+
   altitudeAt(progress: number): number {
     return sampleKeys(this.altitude, progress)
   }

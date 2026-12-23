@@ -1,22 +1,28 @@
 /**
- * CONTACT copy and links. See `src/content/credits.ts` for the CC BY credit
- * that renders alongside this in the footer.
+ * CONTACT copy and links. The CC BY credit in the footer is in `credits.ts`.
+ *
+ * To switch a link on, give it a `url` (and a `handle` to show beside it).
+ * Without one it is listed as coming soon, never as a link that goes nowhere.
  */
 
-export type SocialLink = {
-  label: string
-  // TODO(phase-6): real profile URLs. Rendered as-is once filled in.
-  url: string
-}
+export type SocialLink = { label: string; handle?: string; url?: string }
 
-export const contact = {
-  heading: "Let's connect and build something crazyyy!!!",
+export const contact: {
+  heading: string
+  lead: string
+  email: string
+  timeZone: string
+  soon: string
+  socials: SocialLink[]
+} = {
+  heading: "Let's build something crazy",
+  lead: 'Got an idea, a team or a problem worth solving? Write to me.',
   email: 'harshiit107@gmail.com',
   timeZone: 'Asia/Kolkata',
-  // TODO(phase-6): confirm handles/URLs before launch.
+  soon: 'Boarding soon',
   socials: [
-    { label: 'GitHub', url: '#' },
-    { label: 'LinkedIn', url: '#' },
-    { label: 'Instagram', url: '#' },
-  ] satisfies SocialLink[],
+    { label: 'GitHub', handle: 'Harshit-Khetan-31', url: 'https://github.com/Harshit-Khetan-31' },
+    { label: 'LinkedIn' }, // TODO: url
+    { label: 'Instagram' }, // TODO: url
+  ],
 }

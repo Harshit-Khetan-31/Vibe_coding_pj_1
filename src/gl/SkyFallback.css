@@ -1,53 +1,16 @@
-/* A still of the same golden hour the 3D layer renders: deep indigo overhead,
-   peach through the middle, amber at eye level, and a hazy sea of cloud tops
-   filling the lower half instead of ground. No motion at all — this is what
-   reduced-motion and no-WebGL visitors get. */
+/* No motion at all beyond a cross-fade between skies. */
 
 .skyfall {
   position: fixed;
   inset: 0;
   z-index: var(--z-world);
   pointer-events: none;
-  background:
-    /* the sun's wash across the horizon */
-    radial-gradient(
-      90% 46% at 74% 43%,
-      rgb(255 214 160 / 0.55) 0%,
-      rgb(255 176 116 / 0.26) 38%,
-      rgb(255 176 116 / 0) 72%
-    ),
-    /* cloud tops, blurred into haze as they approach eye level */
-    radial-gradient(75% 30% at 22% 86%, rgb(255 228 189 / 0.5) 0%, rgb(255 228 189 / 0) 70%),
-    radial-gradient(60% 26% at 68% 94%, rgb(255 236 205 / 0.45) 0%, rgb(255 236 205 / 0) 72%),
-    radial-gradient(90% 22% at 46% 72%, rgb(246 178 126 / 0.5) 0%, rgb(246 178 126 / 0) 75%),
-    linear-gradient(
-      to bottom,
-      #131a44 0%,
-      #2a3468 22%,
-      #6d5f92 41%,
-      #f2a781 50%,
-      #ffc06b 56%,
-      #f6b27e 68%,
-      #b49bb0 86%,
-      #8d83ab 100%
-    );
 }
 
-.skyfall__sun {
+.skyfall__sky {
   position: absolute;
-  left: 74%;
-  top: 43%;
-  width: clamp(80px, 12vw, 190px);
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgb(255 243 222 / 0.95) 0%,
-    rgb(255 217 162 / 0.6) 26%,
-    rgb(255 176 104 / 0.2) 52%,
-    rgb(255 140 80 / 0) 74%
-  );
+  inset: 0;
+  transition: opacity 1s linear;
 }
 
 .skyfall__craft {
@@ -75,10 +38,10 @@
 }
 
 .skyfall__outline {
-  stroke: rgb(20 33 63 / 0.72);
+  stroke: rgb(253 250 243 / 0.85);
 }
 
 .skyfall__spine,
 .skyfall__canopy {
-  stroke: rgb(20 33 63 / 0.42);
+  stroke: rgb(253 250 243 / 0.5);
 }

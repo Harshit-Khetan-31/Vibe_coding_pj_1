@@ -27,3 +27,6 @@ upstream:
   covers the *website*, not the font; the font is OFL.
 
 Do not delete these files when pruning `public/`. They ship with the site by design.
+
+Instrument Serif Italic (latin) is self-hosted from Google Fonts under the SIL OFL 1.1; its licence
+text is `public/fonts/InstrumentSerif-OFL.txt`. It is used for the one-line leads under headlines.

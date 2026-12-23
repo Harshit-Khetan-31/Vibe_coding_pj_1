@@ -19,12 +19,12 @@ import {
   type SpriteMaterial,
 } from 'three'
 import { getTrack, isReducedMotion, setAttitude, setPropellerCoverage, state } from '../flight/store'
+import { today } from './daycycle'
 import { Livery } from './Livery'
 import { Propeller } from './Propeller'
 import { clamp, noise, snapSpring, spring, stepSpring, type Gate, gate, stepGate } from './spring'
 import {
   AILERON_GAIN,
-  AIRFRAME_ENV_INTENSITY,
   AIRFRAME_SHADOWS,
   ELEVATOR_GAIN,
   GEAR_UP_FROM,
@@ -36,7 +36,8 @@ import {
   OMEGA_SURFACE,
   RUDDER_GAIN,
   SHADOW_EXTENT,
-  SUN_DIRECTION,
+  OMEGA_VICTORY,
+  RECEDE_DEPTH,
   SURFACE_MAX,
   SURFACE_TRIM,
   BOB_AMPLITUDE,
@@ -268,7 +269,6 @@ function normalize(source: Object3D): Normalized {
     // glass that throws a solid shadow turns the cabin into a cave
     mesh.castShadow = !material.transparent
     mesh.receiveShadow = !material.transparent
-    material.envMapIntensity = AIRFRAME_ENV_INTENSITY
     meshes.push(mesh)
   })
   const fuselage = (object.getObjectByName('airframe_paint') as Mesh | undefined) ?? null
@@ -311,7 +311,8 @@ function normalize(source: Object3D): Normalized {
 }
 
 const TWO_PI = Math.PI * 2
-const KEY_DIRECTION = new Vector3(...SUN_DIRECTION)
+/** The key never comes from below, even once the sun has: that is moonlight. */
+const KEY_FLOOR = 0.3
 
 /**
  * The representative of `target` nearest the current angle. Keeping the heading
@@ -367,8 +368,7 @@ function flash(u: number): number {
  * the strobe is the only thing here that moves, and the only thing bright
  * enough to be an event rather than a detail.
  *
- * All three sit a hair above `BLOOM_THRESHOLD` and are not tone mapped, so the
- * bloom pass picks them up and nothing else in the frame changes at all.
+ * None of them are tone mapped, so they stay saturated against any sky.
  */
 function NavLights({
   span,
@@ -486,6 +486,8 @@ export function Plane() {
     elevator: spring(0),
     rudder: spring(0),
     gear: spring(1),
+    recede: spring(0),
+    victory: spring(0),
   })
   /**
    * The reversal gate, on the scroll itself: +1 flying toward the viewer,
@@ -558,9 +560,13 @@ export function Plane() {
     const routeY = mobile ? climbY * 0.5 + ZONE_Y_MOBILE_LIFT : climbY
 
     // the finale pulls it onto the centreline before it turns at the camera
-    const targetX = routeX * halfW * (1 - turning) + wanderX * (1 - turning)
-    let targetY = routeY * halfH * (1 - turning) + (bob + wanderY) * (1 - turning)
-    let targetZ = -PLANE_DEPTH + (PLANE_DEPTH + FINALE_PASS_Z) * approach
+    // an open project gets more of the screen: the aircraft drops back, and out
+    // by the same ratio so it keeps its place in the frame
+    const away = stepSpring(s.recede, state.sectionIndex === 1 ? state.recede : 0, 2.4, dt) * RECEDE_DEPTH
+    const further = 1 + away / PLANE_DEPTH
+    const targetX = routeX * further * halfW * (1 - turning) + wanderX * (1 - turning)
+    let targetY = routeY * further * halfH * (1 - turning) + (bob + wanderY) * (1 - turning)
+    let targetZ = -away - PLANE_DEPTH + (PLANE_DEPTH + FINALE_PASS_Z) * approach
 
     /* the arrival ----------------------------------------------------------- */
     const entry = smoothstep01(state.entry)
@@ -628,8 +634,8 @@ export function Plane() {
     headingTarget += (finaleHeading - headingTarget) * turning
     // climbing away from the viewer, so the nose is pointing away
     if (entry < 1) {
-      const away = nearestAngle(psi, HEADING_AWAY)
-      headingTarget += (away - headingTarget) * (1 - entry)
+      const outbound = nearestAngle(psi, HEADING_AWAY)
+      headingTarget += (outbound - headingTarget) * (1 - entry)
     }
     const heading = stepSpring(s.heading, headingTarget, OMEGA_HEADING, dt)
 
@@ -670,7 +676,8 @@ export function Plane() {
     pitchTarget *= 1 - turning
     const pitch = stepSpring(s.pitch, pitchTarget, OMEGA_PITCH, dt)
 
-    euler.current.set(pitch, heading, roll)
+    const victory = stepSpring(s.victory, state.rolls * TWO_PI, OMEGA_VICTORY, dt)
+    euler.current.set(pitch, heading, roll + victory)
     group.rotation.copy(euler.current)
 
     /* the control surfaces --------------------------------------------------- */
@@ -703,9 +710,13 @@ export function Plane() {
     }
 
     // the key light rides with the aircraft so a small, sharp shadow map is
-    // always wrapped round it; its direction never changes
+    // always wrapped round it; its colour and direction are the sun's
     if (key.current) {
-      key.current.position.copy(KEY_DIRECTION).multiplyScalar(KEY_DISTANCE).add(group.position)
+      key.current.position.copy(today.sunDir)
+      key.current.position.y = Math.max(key.current.position.y, KEY_FLOOR)
+      key.current.position.normalize().multiplyScalar(KEY_DISTANCE).add(group.position)
+      key.current.color.copy(today.key)
+      key.current.intensity = today.keyIntensity
       key.current.target.position.copy(group.position)
       key.current.target.updateMatrixWorld()
     }
@@ -735,8 +746,6 @@ export function Plane() {
     <>
     <directionalLight
       ref={key}
-      intensity={2.4}
-      color="#ffd2a4"
       castShadow={shadows}
       shadow-mapSize={[1024, 1024]}
       shadow-bias={-0.0006}

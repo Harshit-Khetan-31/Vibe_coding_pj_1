@@ -258,12 +258,18 @@ Audience: recruiters first. All projects live on the home page (no `/work/:slug`
   (`propeller`, `gear_*`, `rudder`, `tailplane`, `aileron_*`) and repaints it. The propeller is the
   model's own. Self-shadows are off (`AIRFRAME_SHADOWS`) until D moves the sun. Same time: reading
   text moved off `--dim` onto `--fg-soft`, and the serpentine halved so the aircraft stays opposite the text.
-- **D: the sky.** `src/gl/daycycle.ts`: dawn (Intro), day (Work), storm (Experiments), golden hour
-  (About), dusk with runway lights (Contact). Raymarched clouds only if they hold frame rate on
-  integrated graphics; otherwise relit sprites. Adaptive quality belongs here too: the baseline
-  is already under 60fps on Intel UHD.
-- **E: projects.** `src/content/projects.ts`, rows that expand in place, filters, hash links.
-  Make `route.ts` swing per screen height, not per section.
-- **F: Intro, Learnings, About.** Replace `Placeholder.tsx`; one source for section names.
-- **G: interaction.** Take-the-controls mode, split-flap contact board.
-- **H: ship.** Phone, reduced motion, metadata, docs, Vercel.
+- **D, done: the sky.** `src/flight/skies.ts` holds one palette per section and `src/gl/daycycle.ts` blends
+  them by progress: dawn (Intro), day (Projects), afternoon (Achievements), storm (Learnings), sunset
+  (About), night with runway lights (Contact). Raymarched clouds at about a third of screen width, stepping
+  down when a machine is slow. Postprocessing is gone.
+- **E, done: content.** Projects open in place, each with a small working demo and its own address
+  (`/#campusmate`). New Achievements section. Contact is the night approach with an arrivals board.
+  Headlines are set letter by letter and thin under the cursor.
+
+What is left, in order of how much each adds:
+
+- **F: proof.** Project screenshots or clips, role, tech and links (needs content); a resume; a portrait or
+  film stills in About. Learnings gets hands-on experiments: propeller strobe, wind tunnel, wind-blown type.
+- **G: play.** Take the controls (steer the aircraft, Escape hands it back), optional engine sound (off by
+  default), a cursor that names what it is over, ideas picked from `references/REFERENCES.md`.
+- **H: ship.** Share image and metadata, real-phone test, Vercel.

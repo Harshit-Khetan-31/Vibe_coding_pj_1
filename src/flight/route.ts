@@ -21,11 +21,11 @@ import { anchorProgress, type Layout } from './layout'
  */
 
 /**
- * Swings per section. At one half the aircraft crosses the screen between
- * sections and is on the far side of it while each section's text is being
- * read. At one it flew through every headline on the page.
+ * How far off its resting side the aircraft wanders while a section is on
+ * screen, radians of the weave. Small enough to stay clear of the text, large
+ * enough that it is still visibly flying down a long section like PROJECTS.
  */
-const SWINGS_PER_SECTION = 0.5
+const HOLD_DRIFT = 0.42
 
 /**
  * The vertical weave runs at half the lateral frequency, so the two never line
@@ -39,10 +39,8 @@ const VERTICAL_PHASE = Math.PI * 0.35
 const REVEAL_U = 0.3
 
 /** The finale window: the last ~15% of the scroll, ending inside CONTACT. */
-const FINALE_FROM = { s: 3, u: 0.9 }
-const FINALE_TO = { s: 4, u: 0.3 }
-
-const TAU = Math.PI * 2
+const FINALE_FROM = { s: 4, u: 0.9 }
+const FINALE_TO = { s: 5, u: 0.3 }
 
 export type Route = {
   /** lateral position, −1 … +1 of the half-viewport */
@@ -68,19 +66,57 @@ export type Route = {
   finale: { from: number; to: number }
 }
 
+/**
+ * A monotone cubic through `knots`: the weave's phase as a function of progress.
+ * Sections differ in height by a factor of three, so a phase that simply ran at
+ * a constant rate would put the aircraft on top of the text of any long one.
+ */
+function monotone(knots: Array<[number, number]>): (p: number) => number {
+  const n = knots.length
+  const slope: number[] = []
+  for (let i = 0; i + 1 < n; i++) {
+    slope.push((knots[i + 1][1] - knots[i][1]) / Math.max(knots[i + 1][0] - knots[i][0], 1e-5))
+  }
+  const m = knots.map((_, i) => {
+    if (i === 0 || i === n - 1) return 0
+    const [a, b] = [slope[i - 1], slope[i]]
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b)
+  })
+  return (p) => {
+    if (p <= knots[0][0]) return knots[0][1]
+    if (p >= knots[n - 1][0]) return knots[n - 1][1]
+    let i = 0
+    while (p > knots[i + 1][0]) i++
+    const h = Math.max(knots[i + 1][0] - knots[i][0], 1e-5)
+    const t = (p - knots[i][0]) / h
+    const u = 1 - t
+    return (
+      knots[i][1] * (1 + 2 * t) * u * u +
+      m[i] * h * t * u * u +
+      knots[i + 1][1] * t * t * (3 - 2 * t) -
+      m[i + 1] * h * t * t * u
+    )
+  }
+}
+
 export function buildRoute(layout: Layout): Route {
-  const sections = Math.max(layout.sections.length, 1)
-  const omega = TAU * sections * SWINGS_PER_SECTION
-
-  // Phase so the curve starts at its lateral extreme on the side opposite the
-  // first section's text, with zero tangent: at the top of the page the
-  // aircraft is therefore already where it belongs, pointing straight at the
-  // viewer, and it does not have to lurch to get there on the first wheel tick.
-  const first = TEXT_SIDE[SECTION_IDS[0]] === 'left' ? 1 : -1
-  const phase0 = first > 0 ? Math.PI / 2 : -Math.PI / 2
-
-  const at = (p: number) => omega * p + phase0
-  const vertical = (p: number) => omega * VERTICAL_RATIO * p + VERTICAL_PHASE
+  // The curve opens at its lateral extreme on the side opposite the first
+  // section's text and swings across once per section after that. Since text
+  // sides alternate, the aircraft is always on the far side of what is being
+  // read, however tall the section is.
+  const phase0 = TEXT_SIDE[SECTION_IDS[0]] === 'left' ? Math.PI / 2 : -Math.PI / 2
+  const knots: Array<[number, number]> = []
+  layout.sections.forEach((box, i) => {
+    const mid = phase0 + Math.PI * i
+    const spare = Math.max(0, box.height - layout.viewport)
+    const from = Math.min(1, box.top / layout.limit)
+    const to = Math.min(1, (box.top + spare) / layout.limit)
+    if (i === 0) knots.push([0, mid])
+    else if (to - from < 0.02) knots.push([(from + to) / 2, mid])
+    else knots.push([from, mid - HOLD_DRIFT], [to, mid + HOLD_DRIFT])
+  })
+  const at = monotone(knots)
+  const vertical = (p: number) => at(p) * VERTICAL_RATIO + VERTICAL_PHASE
 
   const reveal = SECTION_IDS.map((_, i) => anchorProgress(layout, i, REVEAL_U))
 
