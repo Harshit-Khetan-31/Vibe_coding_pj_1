@@ -142,8 +142,7 @@
   text-wrap: pretty;
 }
 
-.project__text .button,
-.project__tech {
+.project__text .button {
   margin-top: var(--space-6);
 }
 

@@ -24,5 +24,7 @@ export const contact: {
     { label: 'GitHub', handle: 'Harshit-Khetan-31', url: 'https://github.com/Harshit-Khetan-31' },
     { label: 'LinkedIn', handle: 'harshit-khetan', url: 'https://www.linkedin.com/in/harshit-khetan' },
     { label: 'Instagram', handle: 'harshit_.khetan', url: 'https://www.instagram.com/harshit_.khetan/' },
+    // the web copy: the same resume without the phone number
+    { label: 'Resume', handle: 'Open PDF', url: '/harshit-khetan-resume.pdf' },
   ],
 }

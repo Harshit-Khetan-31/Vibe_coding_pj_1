@@ -30,8 +30,8 @@ export type Project = {
   links?: Array<{ label: string; url: string }>
   /** said beside the links */
   linkNote?: string
-  // TODO: these two are waiting on Harshit
   role?: string
+  /** taken from each project's own code, main pieces only */
   tech?: string[]
 }
 
@@ -45,6 +45,8 @@ export const projects: Project[] = [
     answer: 'A planner, an attendance calculator and a list of pending work, together on one site.',
     next: 'It started as a Java class project. The next version runs on real data, beginning with a few classes at my own college.',
     demo: 'attendance',
+    role: 'A solo project. I built all of it, from the pages to the database.',
+    tech: ['Java', 'Spring Boot', 'TypeScript', 'React', 'Tailwind CSS', 'PostgreSQL', 'Claude Code'],
     view: {
       src: '/media/projects/campusmate.webp',
       screens: ['The classroom', 'Attendance', 'GPA'],
@@ -61,6 +63,8 @@ export const projects: Project[] = [
     problem: 'Industries sell scrap to local buyers for less than it is worth, while recyclers are out looking for that same material.',
     answer: 'A marketplace where industries sell directly to recyclers and disposal services. Sellers earn more, and buyers find what they need.',
     demo: 'scrap',
+    role: 'A solo project. I built all of it, from the pages to the database.',
+    tech: ['JavaScript', 'React', 'Tailwind CSS', 'Node.js', 'Express', 'MongoDB', 'LangChain', 'Claude Code'],
     view: {
       src: '/media/projects/scrappy.webp',
       screens: ['Home', 'Marketplace', 'Map'],
@@ -76,6 +80,8 @@ export const projects: Project[] = [
     problem: 'Many small clinics in India write every patient down by hand. It is slow, and the owner never quite knows what the month earned.',
     answer: 'A digital queue that takes patients in, calls them in turn and keeps the totals as it goes.',
     demo: 'queue',
+    role: 'A solo project. I built all of it, from the pages to the database.',
+    tech: ['TypeScript', 'Next.js', 'React', 'Tailwind CSS', 'Node.js', 'Express', 'PostgreSQL', 'Claude Code'],
     view: {
       src: '/media/projects/opdesk.webp',
       screens: ['Home', 'Doctors', 'Billing'],
@@ -92,6 +98,8 @@ export const projects: Project[] = [
     answer: 'Record through the app and every part of the video is fingerprinted with a hash. Change or add anything later and the app shows exactly where.',
     next: 'With official support, it could help real cases hold up.',
     demo: 'hash',
+    role: 'Built as a team at the Hack4SDG hackathon. I made the page where you upload a video and it checks for edits, and gave input on the design.',
+    tech: ['TypeScript', 'Next.js', 'React', 'Tailwind CSS', 'Supabase', 'Claude Code'],
     view: {
       src: '/media/projects/pakka-saboot.webp',
       screens: ['Home', 'Check a video'],

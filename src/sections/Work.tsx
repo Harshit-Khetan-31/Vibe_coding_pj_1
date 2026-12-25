@@ -119,7 +119,12 @@ function Row({ project, open, onToggle }: { project: Project; open: boolean; onT
                     <p>{role}</p>
                   </>
                 )}
-                {tech && tech.length > 0 && <p className="project__tech">{tech.join(', ')}</p>}
+                {tech && tech.length > 0 && (
+                  <>
+                    <h4>Built with</h4>
+                    <p>{tech.join(', ')}</p>
+                  </>
+                )}
                 {links?.map((l) => (
                   <a key={l.url} className="button" href={l.url} target="_blank" rel="noreferrer noopener">
                     {l.label}
