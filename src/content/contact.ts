@@ -17,7 +17,7 @@ export const contact: {
 } = {
   heading: "Let's build something crazy",
   lead: 'Got an idea, a team or a problem worth solving? Write to me.',
-  email: 'harshiit107@gmail.com',
+  email: 'harshitkhetann@gmail.com',
   timeZone: 'Asia/Kolkata',
   soon: 'Boarding soon',
   socials: [
