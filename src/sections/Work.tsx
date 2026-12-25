@@ -1,22 +1,12 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { projects, projectsCopy, type Project } from '../content/projects'
+import { landOn, prepareSwap } from '../flight/hold'
 import { isLoaderActive, revealSection, setRecede, subscribeLoader } from '../flight/store'
+import { CabinWindow } from '../components/CabinWindow'
 import { Section } from './Section'
 import './Work.css'
 
 const Demo = lazy(() => import('../components/demos/Demo'))
-
-/**
- * `scrollIntoView` would aim at where the row is drawn, which moves with the
- * scroll (useSectionFlow). This aims at where it belongs.
- */
-function landOn(slug: string) {
-  const row = document.getElementById(slug)
-  if (!row) return
-  let top = -parseFloat(getComputedStyle(row).scrollMarginTop)
-  for (let node: HTMLElement | null = row; node; node = node.offsetParent as HTMLElement | null) top += node.offsetTop
-  window.scrollTo({ top, behavior: 'instant' })
-}
 
 /**
  * PROJECTS. One row each, opening in place: the page is the only page, so a
@@ -27,6 +17,13 @@ function landOn(slug: string) {
  */
 export function Work() {
   const [open, setOpen] = useState<string | null>(null)
+
+  // what has to happen to the page once a newly opened row is in the DOM
+  const settle = useRef<(() => void) | null>(null)
+  useLayoutEffect(() => {
+    settle.current?.()
+    settle.current = null
+  }, [open])
 
   useEffect(() => setRecede(open ? 1 : 0), [open])
 
@@ -56,6 +53,7 @@ export function Work() {
 
   const toggle = (slug: string) => {
     const next = open === slug ? null : slug
+    if (next) settle.current = prepareSwap(next, open)
     setOpen(next)
     history.replaceState(null, '', next ? `#${next}` : window.location.pathname + window.location.search)
   }
@@ -72,7 +70,7 @@ export function Work() {
 }
 
 function Row({ project, open, onToggle }: { project: Project; open: boolean; onToggle: () => void }) {
-  const { slug, title, summary, status, problem, answer, next, demo, role, tech, links } = project
+  const { slug, title, summary, status, problem, answer, next, demo, role, tech, links, linkNote, view } = project
   // once opened, the panel stays mounted: closing should not reset the demo
   const [seen, setSeen] = useState(false)
   if (open && !seen) setSeen(true)
@@ -86,6 +84,10 @@ function Row({ project, open, onToggle }: { project: Project; open: boolean; onT
           aria-expanded={open}
           aria-controls={`${slug}-panel`}
           onClick={onToggle}
+          onPointerEnter={() => {
+            // so the shade has something to lift on
+            if (view && !seen) new Image().src = view.src
+          }}
         >
           <span className="project__title">{title}</span>
           <span className="project__summary">
@@ -99,6 +101,7 @@ function Row({ project, open, onToggle }: { project: Project; open: boolean; onT
         <div className="project__clip">
           {seen && (
             <div className="project__body">
+              {view && <CabinWindow view={view} title={title} url={links?.[0]?.url} open={open} />}
               <div className="project__text">
                 <h4>The problem</h4>
                 <p>{problem}</p>
@@ -122,6 +125,7 @@ function Row({ project, open, onToggle }: { project: Project; open: boolean; onT
                     {l.label}
                   </a>
                 ))}
+                {linkNote && <p className="project__note">{linkNote}</p>}
               </div>
               {demo && (
                 <div className="project__demo">

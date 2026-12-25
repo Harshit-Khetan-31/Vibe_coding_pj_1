@@ -1,0 +1,116 @@
+.cabin {
+  grid-column: 1 / -1;
+}
+
+/* the moulded surround of an aircraft window: a pale lip, lit from above */
+.cabin__frame {
+  padding: clamp(7px, 1vw, 13px);
+  border-radius: clamp(1.5rem, 3vw, 2.6rem);
+  background: linear-gradient(to bottom, #e9e6df, #bdbab6 55%, #d6d3cd);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.9),
+    inset 0 -1px 2px rgb(20 20 42 / 0.35),
+    /* pulled in at the sides: the opening panel clips whatever leaves it */
+    0 26px 26px -22px rgb(6 8 24 / 0.7);
+}
+
+.cabin__glass {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: clamp(1rem, 2.2vw, 1.9rem);
+  background: var(--ink);
+  /* keeps the rounded corners while what is behind them moves */
+  isolation: isolate;
+}
+
+.cabin__glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 2px 9px rgb(6 8 24 / 0.55);
+}
+
+.cabin__strip {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  transition: transform 1.5s var(--ease-world);
+}
+
+/* ---- the shade ---- */
+
+.cabin__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, #cfccc6, #dedbd5 80%, #c2bfb9);
+  transition: transform 0.45s var(--ease-world);
+}
+
+/* its grip */
+.cabin__shade::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  width: 22%;
+  height: 7px;
+  border-radius: 99px;
+  background: #a9a6a1;
+  box-shadow: inset 0 1px 2px rgb(20 20 42 / 0.45);
+  transform: translateX(-50%);
+}
+
+.cabin[data-up='true'] .cabin__shade {
+  transform: translate3d(0, -101%, 0);
+  transition: transform 1.25s var(--ease-world) 0.35s;
+}
+
+/* ---- the stops ---- */
+
+.cabin__stops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+  margin-top: var(--space-2);
+}
+
+.cabin__stops button {
+  position: relative;
+  min-height: 44px;
+  font-size: var(--text-base);
+  color: var(--fg-soft);
+  text-shadow: var(--text-scrim-strong);
+  transition: color var(--dur-fast) var(--ease-ui);
+}
+
+.cabin__stops button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 8px;
+  height: 2px;
+  background: var(--glow);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform var(--dur-base) var(--ease-ui);
+}
+
+.cabin__stops button:hover,
+.cabin__stops button[aria-pressed='true'] {
+  color: var(--glow);
+}
+
+.cabin__stops button[aria-pressed='true']::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cabin__strip,
+  .cabin__shade,
+  .cabin[data-up='true'] .cabin__shade {
+    transition: none;
+  }
+}

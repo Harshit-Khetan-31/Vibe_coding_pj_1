@@ -6,12 +6,12 @@ export function useActiveSection<T extends string>(ids: T[]): T {
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
-        if (visible) setActiveId(visible.target.id as T)
+        const reached = entries.find((e) => e.isIntersecting)
+        if (reached) setActiveId(reached.target.id as T)
       },
-      { rootMargin: '-40% 0px -40% 0px', threshold: [0.1, 0.25, 0.5, 0.75] },
+      // whichever section crosses the middle of the screen: a line, not a band,
+      // so a section made tall by an open project still counts
+      { rootMargin: '-50% 0px -50% 0px', threshold: 0 },
     )
 
     ids.forEach((id) => {

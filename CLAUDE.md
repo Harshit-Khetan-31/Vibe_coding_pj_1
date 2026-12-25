@@ -24,7 +24,7 @@ Since Phase 2A the flight is real 3D and the route is invisible: no drawn path, 
 
 ## Sections (in order)
 `01 INTRO` · `02 PROJECTS` (id `work`) · `03 ACHIEVEMENTS` · `04 LEARNINGS` (id `experiments`) · `05 ABOUT` · `06 CONTACT`. One page; no detail routes.
-- PROJECTS: rows that expand in place, each with a hash address and a lazy working demo (`src/components/demos`). No cards.
+- PROJECTS: rows that expand in place, each with a hash address and a lazy working demo (`src/components/demos`). No cards. Each opens on an aircraft window (`CabinWindow.tsx`): the shade lifts and its real screens pass underneath, one tall image per project in `public/media/projects`. Never a gallery; the live link does the rest. `flight/hold.ts` keeps the opened row in place while the page changes height.
 - ACHIEVEMENTS: results large, participation small.
 - EXPERIMENTS: small, lightweight interactive pieces (01 particles, 02 physics, 03 type, …). Never a giant WebGL app.
 - ABOUT: personal and factual only (engineering, robotics, film, experiments; "some work, some doesn't"). Large type, lots of negative space.

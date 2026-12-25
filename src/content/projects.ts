@@ -7,6 +7,14 @@
 
 export type DemoId = 'attendance' | 'scrap' | 'queue' | 'hash'
 
+/** Real screens of the project, stacked top to bottom in one image, 1280x800 each. */
+export type ProjectView = {
+  src: string
+  /** a name for each screen, in order */
+  screens: string[]
+  alt: string
+}
+
 export type Project = {
   /** also the link to it: /#campusmate */
   slug: string
@@ -18,10 +26,13 @@ export type Project = {
   next?: string
   /** the small working model beside the text, from src/components/demos */
   demo?: DemoId
-  // TODO: the three below are waiting on Harshit
+  view?: ProjectView
+  links?: Array<{ label: string; url: string }>
+  /** said beside the links */
+  linkNote?: string
+  // TODO: these two are waiting on Harshit
   role?: string
   tech?: string[]
-  links?: Array<{ label: string; url: string }>
 }
 
 export const projects: Project[] = [
@@ -34,6 +45,14 @@ export const projects: Project[] = [
     answer: 'A planner, an attendance calculator and a list of pending work, together on one site.',
     next: 'It started as a Java class project. The next version runs on real data, beginning with a few classes at my own college.',
     demo: 'attendance',
+    view: {
+      src: '/media/projects/campusmate.webp',
+      screens: ['The classroom', 'Attendance', 'GPA'],
+      alt: 'CampusMate: a chalkboard in a classroom, attendance for each subject, and grades by semester.',
+    },
+    // campusmate-frontend.vercel.app is newer, but its server refuses logins from that address
+    links: [{ label: 'Open CampusMate', url: 'https://campusmate-app-silk.vercel.app/' }],
+    linkNote: 'It runs on a free server that sleeps, so the first load can take a minute.',
   },
   {
     slug: 'scrappy',
@@ -42,6 +61,13 @@ export const projects: Project[] = [
     problem: 'Industries sell scrap to local buyers for less than it is worth, while recyclers are out looking for that same material.',
     answer: 'A marketplace where industries sell directly to recyclers and disposal services. Sellers earn more, and buyers find what they need.',
     demo: 'scrap',
+    view: {
+      src: '/media/projects/scrappy.webp',
+      screens: ['Home', 'Marketplace', 'Map'],
+      alt: 'Scrappy: the home page, a marketplace of scrap listings with prices, and a map of recyclers around Chennai.',
+    },
+    links: [{ label: 'Open Scrappy', url: 'https://scrappy-dun.vercel.app/' }],
+    linkNote: 'It runs on a free server that sleeps, so the first load can take a minute.',
   },
   {
     slug: 'opdesk',
@@ -50,6 +76,13 @@ export const projects: Project[] = [
     problem: 'Many small clinics in India write every patient down by hand. It is slow, and the owner never quite knows what the month earned.',
     answer: 'A digital queue that takes patients in, calls them in turn and keeps the totals as it goes.',
     demo: 'queue',
+    view: {
+      src: '/media/projects/opdesk.webp',
+      screens: ['Home', 'Doctors', 'Billing'],
+      alt: 'OPDesk: the home page with a token register, the weekly hours of each doctor, and a list of invoices.',
+    },
+    links: [{ label: 'Open OPDesk', url: 'https://opdesk-nine.vercel.app/' }],
+    linkNote: 'It runs on a free server that sleeps, so the first load can take a minute.',
   },
   {
     slug: 'pakka-saboot',
@@ -59,6 +92,12 @@ export const projects: Project[] = [
     answer: 'Record through the app and every part of the video is fingerprinted with a hash. Change or add anything later and the app shows exactly where.',
     next: 'With official support, it could help real cases hold up.',
     demo: 'hash',
+    view: {
+      src: '/media/projects/pakka-saboot.webp',
+      screens: ['Home', 'Check a video'],
+      alt: 'Pakka Saboot: the home page with its seal, and the page for checking a video.',
+    },
+    links: [{ label: 'Open Pakka Saboot', url: 'https://pakka-saboot.vercel.app/' }],
   },
 ]
 
