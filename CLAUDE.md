@@ -41,6 +41,9 @@ Since Phase 2A the flight is real 3D and the route is invisible: no drawn path, 
 ## Commands
 `npm run dev` · `npm run build` · `npm run preview` · `npm run typecheck` · `npm run lint`
 
+## Publishing
+`main` is the live site. Nothing is pushed or merged to it directly: a local `pre-push` hook refuses any commit Harshit has not approved. Content updates go through `/portfolio-update` (draft, test, preview, approval, publish). Other finished work is published with that skill's steps 5 to 7. Never use `--no-verify`.
+
 ## Structure
 ```
 src/
