@@ -5,7 +5,7 @@
  * has to be padded out.
  */
 
-export type DemoId = 'attendance' | 'scrap' | 'queue' | 'hash'
+export type DemoId = 'attendance' | 'scrap' | 'queue' | 'hash' | 'cipher'
 
 /** Real screens of the project, stacked top to bottom in one image, 1280x800 each. */
 export type ProjectView = {
@@ -106,6 +106,26 @@ export const projects: Project[] = [
       alt: 'Pakka Saboot: the home page with its seal, and the page for checking a video.',
     },
     links: [{ label: 'Open Pakka Saboot', url: 'https://pakka-saboot.vercel.app/' }],
+  },
+  {
+    slug: 'secure-messenger',
+    title: 'Secure Messenger',
+    summary: 'A chat app whose own server cannot read your messages.',
+    problem: 'Many chat and team apps can read what you send. If their server is hacked, so can the thief.',
+    answer: 'Messages and files are locked on your device and opened only on the other person\'s. It has private chats, team channels, messages that disappear, and sealed texts you can send through Telegram. The server still sees who writes to whom, but never the words.',
+    next: 'We attack it ourselves: 20 automated attacks run against it and against a deliberately unsafe version. In the latest run it held against all 20. Next come fresh keys as a chat goes on, so one stolen key cannot open old messages.',
+    demo: 'cipher',
+    role: 'A team project for a cyber security lab. I took our first version further: the accounts, the new design, the team channels, the Telegram app and putting it online.',
+    tech: ['Python', 'FastAPI', 'JavaScript', 'SQLite', 'libsodium', 'Docker', 'Claude Code'],
+    view: {
+      src: '/media/projects/secure-messenger.webp',
+      screens: ['Home', 'A chat', 'What the server sees'],
+      alt: 'Secure Messenger: the home page, a chat between two people, and the same chat as the server stores it, with every message scrambled.',
+    },
+    links: [
+      { label: 'Open Secure Messenger', url: 'https://secure-messenger-cipherbridge.onrender.com/v2/' },
+    ],
+    linkNote: 'It runs on a free server that sleeps, so the first load can take a minute.',
   },
 ]
 

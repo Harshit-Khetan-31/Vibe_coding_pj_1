@@ -1,7 +1,7 @@
 import { about, learnings } from '../content/about'
 import { Section } from './Section'
 
-/** LEARNINGS and ABOUT: a headline, a lead and very little else. */
+/** LEARNINGS and ABOUT: a headline and a lead, then a few words or a short letter. */
 
 export function Learnings() {
   return (
@@ -18,7 +18,11 @@ export function Learnings() {
 export function About() {
   return (
     <Section id="about" heading={about.heading} lead={about.lead}>
-      <p className="section__body">{about.body}</p>
+      <p className="letter__name" data-flow>{about.greeting}</p>
+      {about.body.map((text) => (
+        <p key={text} className="section__body letter__part" data-flow>{text}</p>
+      ))}
+      <p className="letter__name" data-flow>{about.signature}</p>
     </Section>
   )
 }

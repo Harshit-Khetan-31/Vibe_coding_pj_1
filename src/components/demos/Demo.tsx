@@ -16,6 +16,8 @@ export default function Demo({ id }: { id: DemoId }) {
       return <Queue />
     case 'hash':
       return <Hash />
+    case 'cipher':
+      return <Cipher />
   }
 }
 
@@ -206,6 +208,70 @@ function Hash() {
         <dt>Part {focus + 1}, now</dt>
         <dd data-tone={edited[focus] ? 'bad' : 'good'}>{prints.current}</dd>
       </dl>
+    </div>
+  )
+}
+
+/* ---- Secure Messenger: be the server ---------------------------------------- */
+
+const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes))
+
+function Cipher() {
+  const [text, setText] = useState('Meet at the library at six')
+  const [changed, setChanged] = useState(false)
+  const [key, setKey] = useState<CryptoKey | null>(null)
+  const [seen, setSeen] = useState<{ server: string; bob: string | null }>({ server: '', bob: '' })
+
+  // made in this page, and gone with it
+  useEffect(() => {
+    let live = true
+    crypto.subtle
+      ?.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+      .then((k) => live && setKey(k))
+    return () => {
+      live = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!key) return
+    let live = true
+    const send = async () => {
+      const iv = crypto.getRandomValues(new Uint8Array(12))
+      const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text)))
+      if (changed) sealed[0] ^= 1
+      const bob = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, sealed).then(
+        (b) => new TextDecoder().decode(b),
+        () => null,
+      )
+      if (live) setSeen({ server: toBase64(sealed), bob })
+    }
+    void send()
+    return () => {
+      live = false
+    }
+  }, [key, text, changed])
+
+  const refused = seen.bob === null
+  return (
+    <div className="demo">
+      <label className="cipher__write">
+        <span>You write</span>
+        <input type="text" value={text} maxLength={40} autoComplete="off" onChange={(e) => setText(e.target.value)} />
+      </label>
+      <dl className="prints cipher__seen">
+        <dt>The server gets</dt>
+        <dd>{key ? seen.server : 'needs https'}</dd>
+        <dt>Your friend reads</dt>
+        <dd className="cipher__read" data-tone={refused ? 'bad' : 'good'} role="status">
+          {refused ? 'Refused. Someone changed this on the way.' : seen.bob}
+        </dd>
+      </dl>
+      <div className="demo__choices">
+        <button type="button" aria-pressed={changed} onClick={() => setChanged(!changed)}>
+          Change it on the way
+        </button>
+      </div>
     </div>
   )
 }

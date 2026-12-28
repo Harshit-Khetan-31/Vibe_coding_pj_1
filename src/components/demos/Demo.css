@@ -212,3 +212,32 @@
   font-family: var(--font-mono);
   font-size: var(--text-base);
 }
+
+/* Secure Messenger */
+.cipher__write {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--fg-soft);
+}
+
+.cipher__write input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.12);
+  font: inherit;
+  font-size: var(--text-base);
+  color: var(--title);
+}
+
+.cipher__seen dd {
+  min-height: 3em;
+  overflow-wrap: anywhere;
+}
+
+.cipher__seen .cipher__read {
+  font-family: var(--font-body);
+  font-weight: 550;
+}

@@ -124,9 +124,10 @@
     background: linear-gradient(to bottom, rgb(9 11 32 / 0) 20%, rgb(9 11 32 / 0.8) 56%);
   }
 
-  /* these two are lists that fill the screen, so the aircraft has to pass behind
-     them: the band runs under the whole list and dims it to a shape */
+  /* these fill the screen, so the aircraft has to pass behind them: the band
+     runs under all of the text and dims it to a shape */
   .section.section--work::before,
+  .section.section--about::before,
   .section.section--achievements::before {
     background: rgb(9 11 32 / 0.78);
   }
@@ -185,6 +186,24 @@
   color: var(--fg-soft);
   text-shadow: var(--text-scrim-strong);
   text-wrap: pretty;
+}
+
+/* ABOUT is a letter: a greeting, short paragraphs, a name at the end */
+.letter__name {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3vw, 2.75rem);
+  font-weight: 650;
+  line-height: 1.05;
+  color: var(--title);
+  text-shadow: var(--text-scrim-strong);
+}
+
+.letter__part {
+  margin-block: var(--space-4);
+}
+
+.letter__part + .letter__name {
+  margin-top: var(--space-8);
 }
 
 .tags {

@@ -73,6 +73,8 @@ const UNDER = 0.17
 
 /** Where each section's content is considered passed, and reveals. */
 const REVEAL_U = 0.3
+/** But never later than its text reaching this far down the screen, however tall it is. */
+const REVEAL_BY = 0.4
 
 /** The finale window: the last ~15% of the scroll, ending inside CONTACT. */
 const FINALE_FROM = { s: 4, u: 0.9 }
@@ -180,7 +182,9 @@ export function buildRoute(layout: Layout): Route {
     return c.low + (last - c.low) * ease(ramp(c.at + half, aboutBottom - ALIGN.from * viewport, scroll))
   }
 
-  const reveal = SECTION_IDS.map((_, i) => anchorProgress(layout, i, REVEAL_U))
+  const reveal = SECTION_IDS.map((_, i) => 
+    Math.min(anchorProgress(layout, i, REVEAL_U), Math.max(0, sections[i].text.top - REVEAL_BY * viewport) / limit),
+  )
 
   const at = (progress: number): Pose => {
     const scroll = progress * limit
