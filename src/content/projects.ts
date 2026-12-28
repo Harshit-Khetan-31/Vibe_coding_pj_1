@@ -42,15 +42,15 @@ export const projects: Project[] = [
     summary: 'One place for everything a student has to keep track of.',
     status: 'Building now',
     problem: 'College life is scattered. Attendance is in one place, deadlines in another, and the plan is in your head.',
-    answer: 'A planner, an attendance calculator and a list of pending work, together on one site.',
+    answer: 'It tells you how many classes you can miss, which days you can take off, what is due and the marks you need for the CGPA you want. Or just ask Mate, its chat assistant.',
     next: 'It started as a Java class project. The next version runs on real data, beginning with a few classes at my own college.',
     demo: 'attendance',
     role: 'A solo project. I built all of it, from the pages to the database.',
     tech: ['Java', 'Spring Boot', 'TypeScript', 'React', 'Tailwind CSS', 'PostgreSQL', 'Claude Code'],
     view: {
       src: '/media/projects/campusmate.webp',
-      screens: ['The classroom', 'Attendance', 'GPA'],
-      alt: 'CampusMate: a chalkboard in a classroom, attendance for each subject, and grades by semester.',
+      screens: ['Home', 'Today', 'Attendance', 'Bunk planner'],
+      alt: 'CampusMate: a chalkboard asking if you can bunk today, the classes of the day marked can bunk or must go, attendance for each subject, and a calendar with the days you can take off.',
     },
     // campusmate-frontend.vercel.app is newer, but its server refuses logins from that address
     links: [{ label: 'Open CampusMate', url: 'https://campusmate-app-silk.vercel.app/' }],
