@@ -127,6 +127,22 @@ export const projects: Project[] = [
     ],
     linkNote: 'It runs on a free server that sleeps, so the first load can take a minute.',
   },
+  {
+    slug: 'passport',
+    title: 'Passport',
+    summary: 'A checkpoint between an AI agent and the things it can do.',
+    problem: 'AI assistants now read your email and act for you. Someone can hide an instruction inside an email, and the assistant may follow it as if you had asked.',
+    answer: 'Before the assistant does anything, Passport checks where each detail came from. An address you typed can pass. One planted in an email is stopped, and you see the exact line it came from. We wrote 16 attacks to test it: all 16 worked without it, and none got through with it.',
+    next: 'It cannot stop everything, and the project says openly what it misses. Next is trying it on a real inbox.',
+    role: 'Built as a team at the Parallax hackathon. I helped with the idea, the testing and the pitch, and with how it looks.',
+    tech: ['Python', 'FastAPI', 'TypeScript', 'React', 'SQLite', 'MCP', 'Claude Code'],
+    view: {
+      src: '/media/projects/passport.webp',
+      screens: ['Attack blocked', 'Without it', 'Results'],
+      alt: 'Passport: an attack hidden in an email stamped as denied, the same attack getting through with the shield off, and the measured results of the tests.',
+    },
+    links: [{ label: 'See the code', url: 'https://github.com/samrat-tech30/passport-cybercell' }],
+  },
 ]
 
 export const projectsCopy = {
